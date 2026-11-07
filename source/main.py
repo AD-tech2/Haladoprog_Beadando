@@ -2,7 +2,8 @@ import pygame
 import random
 import sys
 from entitasok import Hajo, Ellenseg, Lovedek  # 1. Fejlesztő kódjának hívása
-from ui_motor import JatekAllapot             # 2. Fejlesztő kódjának hívása
+from ui_motor import JatekAllapot
+from sprite_entitasok import Hajo, Ellenseg, Lovedek             # 2. Fejlesztő kódjának hívása
 
 pygame.init()
 WIDTH, HEIGHT = 800, 600
@@ -20,10 +21,38 @@ LOVES_EVENT = pygame.USEREVENT + 2
 pygame.time.set_timer(SPAWN_EVENT, 1000)
 pygame.time.set_timer(LOVES_EVENT, 500)
 
+hatter_kep = pygame.image.load("../assets/hatter.jpg").convert()
+hatter_kep = pygame.transform.scale(hatter_kep, (WIDTH, HEIGHT))
+
 running = True
 while running:
     dt = clock.tick(60) / 1000.0
-    screen.fill((30, 30, 40))
+    # --- 3. RENDERELÉS ---
+    if ui.state in ("PLAYING", "LEVEL_UP", "GAME_OVER"):
+        cam_offset_x = hajo.poz.x - WIDTH/2 + 20
+        cam_offset_y = hajo.poz.y - HEIGHT/2 + 20
+        
+        # --- VÉGTELEN HÁTTÉR MOZGATÁSA ÉS CSEMPÉZÉSE ---
+        bg_w = hatter_kep.get_width()
+        bg_h = hatter_kep.get_height()
+        
+        # Maradékos osztás (%): így az eltolás sosem nő a végtelenségig, 
+        # hanem egy folyamatosan ismétlődő csúszást kapunk
+        eltolas_x = -cam_offset_x % bg_w
+        eltolas_y = -cam_offset_y % bg_h
+        
+        # Kitöltjük a képernyőt a háttérképpel, picit túllógva a széleken, hogy ne villogjon
+        for x in range(int(eltolas_x) - bg_w, WIDTH, bg_w):
+            for y in range(int(eltolas_y) - bg_h, HEIGHT, bg_h):
+                screen.blit(hatter_kep, (x, y))
+        # -----------------------------------------------
+        
+        # Ezután jönnek az entitások, amiket már megírtál:
+        eger_poz = pygame.mouse.get_pos()
+        hajo.rajzol(screen, cam_offset_x, cam_offset_y, eger_poz)
+        
+        for e in ellensegek: e.rajzol(screen, cam_offset_x, cam_offset_y)
+        for lov in lovedekek: lov.rajzol(screen, cam_offset_x, cam_offset_y)
 
     # --- 1. ESEMÉNYEK ---
     for event in pygame.event.get():
@@ -90,8 +119,10 @@ while running:
     if ui.state in ("PLAYING", "LEVEL_UP", "GAME_OVER"):
         cam_offset_x = hajo.poz.x - WIDTH/2 + 20
         cam_offset_y = hajo.poz.y - HEIGHT/2 + 20
-        
-        hajo.rajzol(screen, cam_offset_x, cam_offset_y)
+
+        eger_poz = pygame.mouse.get_pos()
+        hajo.rajzol(screen, cam_offset_x, cam_offset_y, eger_poz)
+
         for e in ellensegek: e.rajzol(screen, cam_offset_x, cam_offset_y)
         for lov in lovedekek: lov.rajzol(screen, cam_offset_x, cam_offset_y)
 

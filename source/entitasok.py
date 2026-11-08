@@ -1,5 +1,5 @@
 import pygame
-import random
+
 
 class Hajo:
     def __init__(self):
@@ -23,6 +23,7 @@ class Hajo:
     def rajzol(self, kepernyo, cam_x, cam_y):
         pygame.draw.rect(kepernyo, (0, 255, 255), (self.poz.x - cam_x, self.poz.y - cam_y, self.meret, self.meret))
 
+
 class Ellenseg:
     def __init__(self, x, y):
         self.poz = pygame.math.Vector2(x, y)
@@ -39,6 +40,7 @@ class Ellenseg:
 
     def rajzol(self, kepernyo, cam_x, cam_y):
         pygame.draw.rect(kepernyo, (255, 50, 50), (self.poz.x - cam_x, self.poz.y - cam_y, self.meret, self.meret))
+
 
 class Lovedek:
     def __init__(self, indulo_poz, irany_vektor):

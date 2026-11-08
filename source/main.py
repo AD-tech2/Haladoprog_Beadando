@@ -1,9 +1,9 @@
 import pygame
 import random
 import sys
-from entitasok import Hajo, Ellenseg, Lovedek  # 1. Fejlesztő kódjának hívása
+from sprite_entitasok import Hajo, Ellenseg, Lovedek
 from ui_motor import JatekAllapot
-from sprite_entitasok import Hajo, Ellenseg, Lovedek             # 2. Fejlesztő kódjának hívása
+from fegyver_motor import FegyverKezelo
 
 pygame.init()
 WIDTH, HEIGHT = 800, 600
@@ -13,13 +13,13 @@ clock = pygame.time.Clock()
 # Objektumok létrehozása
 ui = JatekAllapot(WIDTH, HEIGHT)
 hajo = Hajo()
+fegyverek = FegyverKezelo()
 ellensegek = []
-lovedekek = []
+# A régi 'lovedekek = []' lista törölve, mert azt már a FegyverKezelo intézi!
 
+# Csak az ellenség spawn időzítő maradt
 SPAWN_EVENT = pygame.USEREVENT + 1
-LOVES_EVENT = pygame.USEREVENT + 2
 pygame.time.set_timer(SPAWN_EVENT, 1000)
-pygame.time.set_timer(LOVES_EVENT, 500)
 
 hatter_kep = pygame.image.load("../assets/hatter.jpg").convert()
 hatter_kep = pygame.transform.scale(hatter_kep, (WIDTH, HEIGHT))
@@ -27,32 +27,6 @@ hatter_kep = pygame.transform.scale(hatter_kep, (WIDTH, HEIGHT))
 running = True
 while running:
     dt = clock.tick(60) / 1000.0
-    # --- 3. RENDERELÉS ---
-    if ui.state in ("PLAYING", "LEVEL_UP", "GAME_OVER"):
-        cam_offset_x = hajo.poz.x - WIDTH/2 + 20
-        cam_offset_y = hajo.poz.y - HEIGHT/2 + 20
-        
-        # --- VÉGTELEN HÁTTÉR MOZGATÁSA ÉS CSEMPÉZÉSE ---
-        bg_w = hatter_kep.get_width()
-        bg_h = hatter_kep.get_height()
-        
-        # Maradékos osztás (%): így az eltolás sosem nő a végtelenségig, 
-        # hanem egy folyamatosan ismétlődő csúszást kapunk
-        eltolas_x = -cam_offset_x % bg_w
-        eltolas_y = -cam_offset_y % bg_h
-        
-        # Kitöltjük a képernyőt a háttérképpel, picit túllógva a széleken, hogy ne villogjon
-        for x in range(int(eltolas_x) - bg_w, WIDTH, bg_w):
-            for y in range(int(eltolas_y) - bg_h, HEIGHT, bg_h):
-                screen.blit(hatter_kep, (x, y))
-        # -----------------------------------------------
-        
-        # Ezután jönnek az entitások, amiket már megírtál:
-        eger_poz = pygame.mouse.get_pos()
-        hajo.rajzol(screen, cam_offset_x, cam_offset_y, eger_poz)
-        
-        for e in ellensegek: e.rajzol(screen, cam_offset_x, cam_offset_y)
-        for lov in lovedekek: lov.rajzol(screen, cam_offset_x, cam_offset_y)
 
     # --- 1. ESEMÉNYEK ---
     for event in pygame.event.get():
@@ -63,7 +37,7 @@ while running:
             ui.reset()
             hajo = Hajo() # Új hajó
             ellensegek.clear()
-            lovedekek.clear()
+            fegyverek.lovedekek.clear() # Kitöröljük a fegyvermotor régi lövedékeit is
             
         elif ui.state == "PLAYING" and not ui.paused:
             if event.type == SPAWN_EVENT:
@@ -77,15 +51,9 @@ while running:
                 
                 ellensegek.append(Ellenseg(pos[0], pos[1]))
                 
-            elif event.type == LOVES_EVENT:
-                if len(ellensegek) > 0:
-                    legkozelebbi = min(ellensegek, key=lambda e: hajo.poz.distance_to(e.poz))
-                    irany = legkozelebbi.poz - hajo.poz
-                    if irany.length() > 0:
-                        lovedekek.append(Lovedek(hajo.poz, irany.normalize()))
-                        
         elif ui.state == "LEVEL_UP" and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             ui.kattintas_kezeles(pygame.mouse.get_pos())
+
 
     # --- 2. JÁTÉK LOGIKA ---
     if ui.state == "PLAYING" and not ui.paused:
@@ -100,33 +68,41 @@ while running:
                 ui.sebzodik(15)
                 ellensegek.remove(e)
 
-        # Lövedék mozgás és ütközés az ellenséggel
-        for lov in lovedekek[:]:
-            lov.mozog(dt)
-            hit = False
-            for e in ellensegek[:]:
-                if lov.get_rect().colliderect(e.get_rect()):
-                    hit = True
-                    ellensegek.remove(e)
-                    ui.kill_count += 1
-                    ui.add_xp(30)
-                    break 
-            
-            if hit or lov.poz.distance_to(hajo.poz) > 1000:
-                lovedekek.remove(lov)
+        # Új fegyverrendszer frissítése (Lövés + AOE)
+        aktualis_ido = pygame.time.get_ticks()
+        fegyverek.frissit(aktualis_ido, dt, hajo.poz, ellensegek, ui)
+
 
     # --- 3. RENDERELÉS ---
+    screen.fill((30, 30, 40)) # Képernyő törlése minden képkocka elején
+
     if ui.state in ("PLAYING", "LEVEL_UP", "GAME_OVER"):
         cam_offset_x = hajo.poz.x - WIDTH/2 + 20
         cam_offset_y = hajo.poz.y - HEIGHT/2 + 20
 
+        # --- VÉGTELEN HÁTTÉR MOZGATÁSA ÉS CSEMPÉZÉSE ---
+        bg_w = hatter_kep.get_width()
+        bg_h = hatter_kep.get_height()
+        
+        eltolas_x = -cam_offset_x % bg_w
+        eltolas_y = -cam_offset_y % bg_h
+        
+        for x in range(int(eltolas_x) - bg_w, WIDTH, bg_w):
+            for y in range(int(eltolas_y) - bg_h, HEIGHT, bg_h):
+                screen.blit(hatter_kep, (x, y))
+        # -----------------------------------------------
+
+        # Entitások rajzolása
+        for e in ellensegek: e.rajzol(screen, cam_offset_x, cam_offset_y)
+        
+        # Lövedékek rajzolása a fegyverkezelőből
+        fegyverek.rajzol(screen, cam_offset_x, cam_offset_y, hajo.poz)
+
+        # A hajót rajzoljuk legutoljára, hogy a lövedékek és a hajó "alatt" legyenek
         eger_poz = pygame.mouse.get_pos()
         hajo.rajzol(screen, cam_offset_x, cam_offset_y, eger_poz)
 
-        for e in ellensegek: e.rajzol(screen, cam_offset_x, cam_offset_y)
-        for lov in lovedekek: lov.rajzol(screen, cam_offset_x, cam_offset_y)
-
-    # UI-t MINDIG rárajzoljuk a tetejére
+    # UI-t MINDIG rárajzoljuk a legtetejére
     ui.rajzol(screen)
     pygame.display.flip()
 

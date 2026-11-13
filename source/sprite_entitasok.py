@@ -6,7 +6,7 @@ import random
 class Hajo:
     def __init__(self):
         self.poz = pygame.math.Vector2(0, 0)
-        self.sebesseg = 300
+        self.sebesseg = 180
         self.meret = 40
 
         self.eredeti_kep = pygame.image.load("../assets/urhajo1.png").convert_alpha()
@@ -88,9 +88,19 @@ class Akadaly:
         self.eredeti_kep = Akadaly._get_kep(self.tipus)
         self.forgatas_szog = random.uniform(0, 360)
         self.forgatas_sebesseg = random.uniform(-40, 40) if self.tipus["forgatas"] else 0
+        self.alpha = 255
+        self.halvanyas = False
+
+    def halvanyt(self):
+        self.halvanyas = True
 
     def frissit(self, dt):
         self.forgatas_szog += self.forgatas_sebesseg * dt
+        if self.halvanyas:
+            self.alpha = max(0, self.alpha - 180 * dt)
+
+    def elo(self):
+        return self.alpha > 0
 
     def get_rect(self):
         return pygame.Rect(self.poz.x - self.meret / 2, self.poz.y - self.meret / 2, self.meret, self.meret)
@@ -100,18 +110,22 @@ class Akadaly:
         kepernyo_y = self.poz.y - cam_y
         if self.tipus["forgatas"]:
             forgatott = pygame.transform.rotate(self.eredeti_kep, self.forgatas_szog)
+            forgatott = forgatott.copy()
+            forgatott.set_alpha(int(self.alpha))
             rect = forgatott.get_rect(center=(kepernyo_x, kepernyo_y))
             kepernyo.blit(forgatott, rect.topleft)
         else:
-            rect = self.eredeti_kep.get_rect(center=(kepernyo_x, kepernyo_y))
-            kepernyo.blit(self.eredeti_kep, rect.topleft)
+            kep = self.eredeti_kep.copy()
+            kep.set_alpha(int(self.alpha))
+            rect = kep.get_rect(center=(kepernyo_x, kepernyo_y))
+            kepernyo.blit(kep, rect.topleft)
 
 
 class Lovedek:
-    def __init__(self, indulo_poz, irany_vektor):
+    def __init__(self, indulo_poz, irany_vektor, sebesseg=600):
         self.poz = pygame.math.Vector2(indulo_poz)
         self.irany = irany_vektor
-        self.sebesseg = 600
+        self.sebesseg = sebesseg
         self.meret = 10
 
         self.kep = pygame.image.load("../assets/laser.png").convert_alpha()

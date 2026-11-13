@@ -4,6 +4,7 @@ import sys
 from sprite_entitasok import Hajo, Ellenseg, Lovedek, Akadaly
 from ui_motor import JatekAllapot
 from fegyver_motor import FegyverKezelo
+from upgrades import UPGRADES, alkalmaz_upgrade
 
 pygame.init()
 WIDTH, HEIGHT = 800, 600
@@ -17,10 +18,12 @@ ellensegek = []
 akadalyok = []
 
 SPAWN_EVENT = pygame.USEREVENT + 1
-pygame.time.set_timer(SPAWN_EVENT, 1000)
+pygame.time.set_timer(SPAWN_EVENT, 500)
 
 AKADALY_SPAWN_EVENT = pygame.USEREVENT + 2
 pygame.time.set_timer(AKADALY_SPAWN_EVENT, 4000)
+
+AKADALY_MAX = 10
 
 hatter_kep = pygame.image.load("../assets/hatter.jpg").convert()
 hatter_kep = pygame.transform.scale(hatter_kep, (WIDTH, HEIGHT))
@@ -36,9 +39,9 @@ while running:
         if ui.state in ("START", "GAME_OVER") and event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
             ui.reset()
             hajo = Hajo()
+            fegyverek = FegyverKezelo()
             ellensegek.clear()
             akadalyok.clear()
-            fegyverek.lovedekek.clear()
 
         elif ui.state == "PLAYING" and not ui.paused:
             if event.type == SPAWN_EVENT:
@@ -54,10 +57,17 @@ while running:
                 cam_x, cam_y = hajo.poz.x - WIDTH / 2, hajo.poz.y - HEIGHT / 2
                 ax = cam_x + random.randint(-200, WIDTH + 200)
                 ay = cam_y + random.randint(-200, HEIGHT + 200)
+                if len(akadalyok) >= AKADALY_MAX:
+                    akadalyok[0].halvanyt()
                 akadalyok.append(Akadaly(ax, ay))
 
         elif ui.state == "LEVEL_UP" and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            ui.kattintas_kezeles(pygame.mouse.get_pos())
+            valasztott = ui.kattintas_kezeles(pygame.mouse.get_pos())
+            if valasztott:
+                alkalmaz_upgrade(valasztott["id"], hajo, fegyverek, ui)
+
+    if ui.state == "LEVEL_UP" and not ui.aktualis_upgradek:
+        ui.set_upgradek(random.sample(UPGRADES, 3))
 
     if ui.state == "PLAYING" and not ui.paused:
         ui.frissit_ido()
@@ -76,8 +86,11 @@ while running:
                     if irany.length() > 0:
                         e.poz += irany.normalize() * 60 * dt
 
-        for ak in akadalyok:
+        for ak in akadalyok[:]:
             ak.frissit(dt)
+            if not ak.elo():
+                akadalyok.remove(ak)
+                continue
             if hajo.get_rect().colliderect(ak.get_rect()):
                 irany = hajo.poz - ak.poz
                 if irany.length() > 0:

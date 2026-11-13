@@ -6,7 +6,9 @@ class JatekAllapot:
         self.width = szelesseg
         self.height = magassag
         self.font_large = pygame.font.SysFont(None, 64)
-        self.font_small = pygame.font.SysFont(None, 32)
+        self.font_mid   = pygame.font.SysFont(None, 36)
+        self.font_small = pygame.font.SysFont(None, 28)
+        self.font_tiny  = pygame.font.SysFont(None, 22)
 
         self.state = "START"
         self.paused = False
@@ -15,17 +17,21 @@ class JatekAllapot:
         self.xp, self.max_xp = 0, 100
         self.level = 1
         self.kill_count = 0
+        self.xp_szorzo = 1
+        self.sebzes_csokkentas = 0
 
         self.start_ticks = 0
         self.elapsed_time = 0
         self.pause_start_time = 0
         self.total_paused_time = 0
 
-        card_w, card_h = 150, 200
+        self.aktualis_upgradek = []
+
+        card_w, card_h = 170, 220
         self.cards = [
-            pygame.Rect(self.width // 2 - 250, self.height // 2 - 100, card_w, card_h),
-            pygame.Rect(self.width // 2 - 75,  self.height // 2 - 100, card_w, card_h),
-            pygame.Rect(self.width // 2 + 100, self.height // 2 - 100, card_w, card_h),
+            pygame.Rect(self.width // 2 - 270, self.height // 2 - 110, card_w, card_h),
+            pygame.Rect(self.width // 2 - 85,  self.height // 2 - 110, card_w, card_h),
+            pygame.Rect(self.width // 2 + 100, self.height // 2 - 110, card_w, card_h),
         ]
 
     def reset(self):
@@ -33,41 +39,98 @@ class JatekAllapot:
         self.xp, self.max_xp = 0, 100
         self.level = 1
         self.kill_count = 0
+        self.xp_szorzo = 1
+        self.sebzes_csokkentas = 0
+        self.aktualis_upgradek = []
         self.start_ticks = pygame.time.get_ticks()
         self.total_paused_time = 0
         self.state = "PLAYING"
         self.paused = False
 
+    def set_upgradek(self, lista):
+        self.aktualis_upgradek = lista
+
     def add_xp(self, ertek):
-        self.xp += ertek
+        self.xp += ertek * self.xp_szorzo
         if self.xp >= self.max_xp:
+            self.aktualis_upgradek = []
             self.state = "LEVEL_UP"
             self.paused = True
             self.pause_start_time = pygame.time.get_ticks()
 
     def sebzodik(self, ertek):
-        self.hp -= ertek
+        valodi_sebzes = max(1, ertek - self.sebzes_csokkentas)
+        self.hp -= valodi_sebzes
         if self.hp <= 0:
             self.hp = 0
             self.state = "GAME_OVER"
 
     def kattintas_kezeles(self, mouse_pos):
         if self.state == "LEVEL_UP":
-            for card in self.cards:
-                if card.collidepoint(mouse_pos):
+            for i, card in enumerate(self.cards):
+                if card.collidepoint(mouse_pos) and i < len(self.aktualis_upgradek):
                     self.xp = self.xp - self.max_xp
                     self.max_xp = int(self.max_xp * 1.2)
                     self.level += 1
-                    self.hp = min(self.hp + 20, self.max_hp)
+                    valasztott = self.aktualis_upgradek[i]
+                    self.aktualis_upgradek = []
                     self.state = "PLAYING"
                     self.paused = False
                     self.total_paused_time += pygame.time.get_ticks() - self.pause_start_time
-                    return True
-        return False
+                    return valasztott
+        return None
 
     def frissit_ido(self):
         if not self.paused and self.state == "PLAYING":
             self.elapsed_time = pygame.time.get_ticks() - self.start_ticks - self.total_paused_time
+
+    def _rajzol_hud(self, screen):
+        pygame.draw.rect(screen, (50, 50, 50), (10, 10, self.width - 20, 20))
+        pygame.draw.rect(screen, (0, 150, 255), (10, 10, (self.width - 20) * (self.xp / self.max_xp), 20))
+        xp_text = self.font_small.render(f"Szint: {self.level}  XP: {self.xp}/{self.max_xp}", True, (255, 255, 255))
+        screen.blit(xp_text, (20, 12))
+
+        pygame.draw.rect(screen, (255, 0, 0), (10, 38, 200, 24))
+        pygame.draw.rect(screen, (0, 255, 0), (10, 38, 200 * (self.hp / self.max_hp), 24))
+        hp_text = self.font_small.render(f"HP: {self.hp}/{self.max_hp}", True, (255, 255, 255))
+        screen.blit(hp_text, (15, 40))
+
+        stat_text = self.font_small.render(f"Idő: {self.elapsed_time // 1000}s | Kill: {self.kill_count}", True, (255, 255, 255))
+        screen.blit(stat_text, (self.width - 220, 40))
+
+    def _rajzol_level_up(self, screen):
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 190))
+        screen.blit(overlay, (0, 0))
+
+        lvl_text = self.font_large.render("Szintlépés! Válassz fejlesztést:", True, (255, 215, 0))
+        screen.blit(lvl_text, (self.width // 2 - lvl_text.get_width() // 2, self.height // 2 - 185))
+
+        for i, card in enumerate(self.cards):
+            if i >= len(self.aktualis_upgradek):
+                continue
+
+            upgrade = self.aktualis_upgradek[i]
+
+            pygame.draw.rect(screen, (45, 45, 70), card, border_radius=12)
+
+            header_rect = pygame.Rect(card.x, card.y, card.width, 55)
+            pygame.draw.rect(screen, upgrade["szin"], header_rect, border_radius=12)
+            pygame.draw.rect(screen, upgrade["szin"], (card.x, card.y + 25, card.width, 30))
+
+            nev_text = self.font_mid.render(upgrade["nev"], True, (255, 255, 255))
+            if nev_text.get_width() > card.width - 8:
+                nev_text = self.font_small.render(upgrade["nev"], True, (255, 255, 255))
+            screen.blit(nev_text, (card.x + card.width // 2 - nev_text.get_width() // 2, card.y + 13))
+
+            for j, sor in enumerate(upgrade["leiras"]):
+                sor_text = self.font_tiny.render(sor, True, (210, 210, 230))
+                screen.blit(sor_text, (card.x + card.width // 2 - sor_text.get_width() // 2, card.y + 75 + j * 24))
+
+            hover = card.collidepoint(pygame.mouse.get_pos())
+            border_szin = (255, 255, 100) if hover else (160, 160, 180)
+            border_sz = 3 if hover else 2
+            pygame.draw.rect(screen, border_szin, card, border_sz, border_radius=12)
 
     def rajzol(self, screen):
         if self.state == "START":
@@ -75,32 +138,10 @@ class JatekAllapot:
             screen.blit(title, (self.width // 2 - title.get_width() // 2, self.height // 2))
 
         elif self.state in ("PLAYING", "LEVEL_UP", "GAME_OVER"):
-            pygame.draw.rect(screen, (50, 50, 50), (10, 10, self.width - 20, 20))
-            pygame.draw.rect(screen, (0, 150, 255), (10, 10, (self.width - 20) * (self.xp / self.max_xp), 20))
-            xp_text = self.font_small.render(f"Szint: {self.level}  XP: {self.xp}/{self.max_xp}", True, (255, 255, 255))
-            screen.blit(xp_text, (20, 12))
-
-            pygame.draw.rect(screen, (255, 0, 0), (10, 40, 200, 25))
-            pygame.draw.rect(screen, (0, 255, 0), (10, 40, 200 * (self.hp / self.max_hp), 25))
-            hp_text = self.font_small.render(f"HP: {self.hp}/{self.max_hp}", True, (255, 255, 255))
-            screen.blit(hp_text, (15, 42))
-
-            stat_text = self.font_small.render(f"Idő: {self.elapsed_time // 1000}s | Kill: {self.kill_count}", True, (255, 255, 255))
-            screen.blit(stat_text, (self.width - 220, 40))
+            self._rajzol_hud(screen)
 
             if self.state == "LEVEL_UP":
-                overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-                overlay.fill((0, 0, 0, 180))
-                screen.blit(overlay, (0, 0))
-
-                lvl_text = self.font_large.render("Szintlépés! Válassz kártyát:", True, (255, 215, 0))
-                screen.blit(lvl_text, (self.width // 2 - lvl_text.get_width() // 2, self.height // 2 - 200))
-
-                for i, card in enumerate(self.cards):
-                    pygame.draw.rect(screen, (60, 60, 90), card, border_radius=10)
-                    pygame.draw.rect(screen, (200, 200, 200), card, 3, border_radius=10)
-                    card_text = self.font_small.render(f"Fejlesztés {i + 1}", True, (255, 255, 255))
-                    screen.blit(card_text, (card.x + 15, card.y + 80))
+                self._rajzol_level_up(screen)
 
             elif self.state == "GAME_OVER":
                 over_text = self.font_large.render("HAJÓ MEGSEMMISÜLT - Újra: ENTER", True, (255, 50, 50))

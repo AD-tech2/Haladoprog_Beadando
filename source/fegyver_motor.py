@@ -14,13 +14,23 @@ class FegyverKezelo:
         self.aoe_sugar = 120
         self.aoe_aktiv_kockak = 0
 
+        self.dupla_loves = False
+        self.loves_sebesseg_bonus = 0
+
     def frissit(self, aktualis_ido, dt, hajo_poz, ellensegek, ui, akadalyok=None):
         if aktualis_ido - self.utolso_projektil >= self.projektil_cooldown and ellensegek:
             legkozelebbi = min(ellensegek, key=lambda e: hajo_poz.distance_to(e.poz))
             irany = legkozelebbi.poz - hajo_poz
 
             if irany.length() > 0:
-                self.lovedekek.append(Lovedek(hajo_poz, irany.normalize()))
+                irany_norm = irany.normalize()
+                loves_seb = 600 + self.loves_sebesseg_bonus
+                if self.dupla_loves:
+                    perp = pygame.math.Vector2(-irany_norm.y, irany_norm.x) * 12
+                    self.lovedekek.append(Lovedek(hajo_poz + perp, irany_norm, loves_seb))
+                    self.lovedekek.append(Lovedek(hajo_poz - perp, irany_norm, loves_seb))
+                else:
+                    self.lovedekek.append(Lovedek(hajo_poz, irany_norm, loves_seb))
             self.utolso_projektil = aktualis_ido
 
         if aktualis_ido - self.utolso_aoe >= self.aoe_cooldown:

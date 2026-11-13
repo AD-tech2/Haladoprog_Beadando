@@ -14,7 +14,7 @@ class FegyverKezelo:
         self.aoe_sugar = 120
         self.aoe_aktiv_kockak = 0
 
-    def frissit(self, aktualis_ido, dt, hajo_poz, ellensegek, ui):
+    def frissit(self, aktualis_ido, dt, hajo_poz, ellensegek, ui, akadalyok=None):
         if aktualis_ido - self.utolso_projektil >= self.projektil_cooldown and ellensegek:
             legkozelebbi = min(ellensegek, key=lambda e: hajo_poz.distance_to(e.poz))
             irany = legkozelebbi.poz - hajo_poz
@@ -44,6 +44,12 @@ class FegyverKezelo:
                     ui.kill_count += 1
                     ui.add_xp(30)
                     break
+
+            if not talalat and akadalyok:
+                for ak in akadalyok:
+                    if lov.get_rect().colliderect(ak.get_rect()):
+                        talalat = True
+                        break
 
             if talalat or lov.poz.distance_to(hajo_poz) > 1000:
                 self.lovedekek.remove(lov)

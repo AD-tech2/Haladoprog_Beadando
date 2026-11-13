@@ -1,5 +1,6 @@
 import pygame
 import math
+import random
 
 
 class Hajo:
@@ -58,6 +59,52 @@ class Ellenseg:
         kepernyo_y = self.poz.y - cam_y
         rect = self.kep.get_rect(center=(kepernyo_x, kepernyo_y))
         kepernyo.blit(self.kep, rect.topleft)
+
+
+AKADALY_TIPUSOK = [
+    {"kep": "../assets/aszteroida.png",  "meret": 52, "forgatas": True},
+    {"kep": "../assets/aszteroida2.png", "meret": 68, "forgatas": True},
+    {"kep": "../assets/urszemetke.png",  "meret": 42, "forgatas": True},
+    {"kep": "../assets/gazfelho.png",    "meret": 80, "forgatas": False},
+]
+
+
+class Akadaly:
+    _kepek = {}
+
+    @classmethod
+    def _get_kep(cls, tipus):
+        key = (tipus["kep"], tipus["meret"])
+        if key not in cls._kepek:
+            kep = pygame.image.load(tipus["kep"]).convert_alpha()
+            kep = pygame.transform.scale(kep, (tipus["meret"], tipus["meret"]))
+            cls._kepek[key] = kep
+        return cls._kepek[key]
+
+    def __init__(self, x, y):
+        self.poz = pygame.math.Vector2(x, y)
+        self.tipus = random.choice(AKADALY_TIPUSOK)
+        self.meret = self.tipus["meret"]
+        self.eredeti_kep = Akadaly._get_kep(self.tipus)
+        self.forgatas_szog = random.uniform(0, 360)
+        self.forgatas_sebesseg = random.uniform(-40, 40) if self.tipus["forgatas"] else 0
+
+    def frissit(self, dt):
+        self.forgatas_szog += self.forgatas_sebesseg * dt
+
+    def get_rect(self):
+        return pygame.Rect(self.poz.x - self.meret / 2, self.poz.y - self.meret / 2, self.meret, self.meret)
+
+    def rajzol(self, kepernyo, cam_x, cam_y):
+        kepernyo_x = self.poz.x - cam_x
+        kepernyo_y = self.poz.y - cam_y
+        if self.tipus["forgatas"]:
+            forgatott = pygame.transform.rotate(self.eredeti_kep, self.forgatas_szog)
+            rect = forgatott.get_rect(center=(kepernyo_x, kepernyo_y))
+            kepernyo.blit(forgatott, rect.topleft)
+        else:
+            rect = self.eredeti_kep.get_rect(center=(kepernyo_x, kepernyo_y))
+            kepernyo.blit(self.eredeti_kep, rect.topleft)
 
 
 class Lovedek:

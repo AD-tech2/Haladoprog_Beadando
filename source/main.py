@@ -1,7 +1,7 @@
 import pygame
 import random
 import sys
-from sprite_entitasok import Hajo, Ellenseg, Lovedek
+from sprite_entitasok import Hajo, Ellenseg, Lovedek, Akadaly
 from ui_motor import JatekAllapot
 from fegyver_motor import FegyverKezelo
 
@@ -14,9 +14,13 @@ ui = JatekAllapot(WIDTH, HEIGHT)
 hajo = Hajo()
 fegyverek = FegyverKezelo()
 ellensegek = []
+akadalyok = []
 
 SPAWN_EVENT = pygame.USEREVENT + 1
 pygame.time.set_timer(SPAWN_EVENT, 1000)
+
+AKADALY_SPAWN_EVENT = pygame.USEREVENT + 2
+pygame.time.set_timer(AKADALY_SPAWN_EVENT, 4000)
 
 hatter_kep = pygame.image.load("../assets/hatter.jpg").convert()
 hatter_kep = pygame.transform.scale(hatter_kep, (WIDTH, HEIGHT))
@@ -33,6 +37,7 @@ while running:
             ui.reset()
             hajo = Hajo()
             ellensegek.clear()
+            akadalyok.clear()
             fegyverek.lovedekek.clear()
 
         elif ui.state == "PLAYING" and not ui.paused:
@@ -44,6 +49,12 @@ while running:
                 elif side == 3: pos = (cam_x - 50, cam_y + random.randint(0, HEIGHT))
                 else:           pos = (cam_x + WIDTH + 50, cam_y + random.randint(0, HEIGHT))
                 ellensegek.append(Ellenseg(pos[0], pos[1]))
+
+            if event.type == AKADALY_SPAWN_EVENT:
+                cam_x, cam_y = hajo.poz.x - WIDTH / 2, hajo.poz.y - HEIGHT / 2
+                ax = cam_x + random.randint(-200, WIDTH + 200)
+                ay = cam_y + random.randint(-200, HEIGHT + 200)
+                akadalyok.append(Akadaly(ax, ay))
 
         elif ui.state == "LEVEL_UP" and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             ui.kattintas_kezeles(pygame.mouse.get_pos())
@@ -58,9 +69,22 @@ while running:
             if hajo.get_rect().colliderect(e.get_rect()):
                 ui.sebzodik(15)
                 ellensegek.remove(e)
+                continue
+            for ak in akadalyok:
+                if e.get_rect().colliderect(ak.get_rect()):
+                    irany = e.poz - ak.poz
+                    if irany.length() > 0:
+                        e.poz += irany.normalize() * 60 * dt
+
+        for ak in akadalyok:
+            ak.frissit(dt)
+            if hajo.get_rect().colliderect(ak.get_rect()):
+                irany = hajo.poz - ak.poz
+                if irany.length() > 0:
+                    hajo.poz += irany.normalize() * 200 * dt
 
         aktualis_ido = pygame.time.get_ticks()
-        fegyverek.frissit(aktualis_ido, dt, hajo.poz, ellensegek, ui)
+        fegyverek.frissit(aktualis_ido, dt, hajo.poz, ellensegek, ui, akadalyok)
 
     screen.fill((30, 30, 40))
 
@@ -76,6 +100,9 @@ while running:
         for x in range(int(eltolas_x) - bg_w, WIDTH, bg_w):
             for y in range(int(eltolas_y) - bg_h, HEIGHT, bg_h):
                 screen.blit(hatter_kep, (x, y))
+
+        for ak in akadalyok:
+            ak.rajzol(screen, cam_offset_x, cam_offset_y)
 
         for e in ellensegek:
             e.rajzol(screen, cam_offset_x, cam_offset_y)

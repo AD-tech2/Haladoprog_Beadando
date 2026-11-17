@@ -107,13 +107,13 @@ class Akadaly:
             cls._kepek[key] = kep
         return cls._kepek[key]
 
-    def __init__(self, x, y):
+    def __init__(self, x, y, rng=random):
         self.poz = pygame.math.Vector2(x, y)
-        self.tipus = random.choice(AKADALY_TIPUSOK)
+        self.tipus = rng.choice(AKADALY_TIPUSOK)
         self.meret = self.tipus["meret"]
         self.eredeti_kep = Akadaly._get_kep(self.tipus)
-        self.forgatas_szog = random.uniform(0, 360)
-        self.forgatas_sebesseg = random.uniform(-40, 40) if self.tipus["forgatas"] else 0
+        self.forgatas_szog = rng.uniform(0, 360)
+        self.forgatas_sebesseg = rng.uniform(-40, 40) if self.tipus["forgatas"] else 0
         self.alpha = 255
         self.halvanyas = False
 

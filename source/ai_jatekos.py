@@ -3,6 +3,7 @@ import sys
 import json
 import time
 import random
+from pathlib import Path
 import numpy as np
 import pygame
 import gymnasium as gym
@@ -10,15 +11,15 @@ from gymnasium import spaces
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.monitor import Monitor
-from huggingface_hub import HfApi, hf_hub_download
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sprite_entitasok import Hajo, Ellenseg, Akadaly
 from fegyver_motor import FegyverKezelo
-from upgrades import UPGRADES, alkalmaz_upgrade
+from upgrades import sorsol_upgradek, alkalmaz_upgrade
 
-NAPLO_FAJL     = "tanitas_naplo.json"
-MODEL_FAJL     = "void_swarm_ppo"
+FORRAS_MAPPA   = Path(__file__).resolve().parent
+NAPLO_FAJL     = str(FORRAS_MAPPA / "tanitas_naplo.json")
+MODEL_FAJL     = str(FORRAS_MAPPA / "void_swarm_ppo")
 HF_REPO_ID     = "felhasznalo/void-swarm-ppo"
 N_ELLENSEG_OBS = 6
 MAX_DIST        = 1200.0
@@ -51,7 +52,7 @@ class GameSim:
 
     def add_xp(self, v):
         self.xp += v * self.xp_szorzo
-        if self.xp >= self.max_xp:
+        while self.xp >= self.max_xp:
             self.xp    -= self.max_xp
             self.max_xp = int(self.max_xp * 1.2)
             self.level += 1
@@ -76,8 +77,6 @@ class VoidSwarmEnv(gym.Env):
         )
         self.action_space = spaces.Discrete(9)
 
-        self._init_pygame()
-
         self.hajo       = None
         self.fegyverek  = None
         self.ellensegek = []
@@ -90,6 +89,8 @@ class VoidSwarmEnv(gym.Env):
         self._screen    = None
         self._clock     = None
         self._font      = None
+        self._rng       = random.Random()
+        self._init_pygame()
 
     def _init_pygame(self):
         if self.render_mode != "human":
@@ -107,6 +108,8 @@ class VoidSwarmEnv(gym.Env):
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
+        if seed is not None:
+            self._rng.seed(seed)
         self.hajo      = Hajo()
         self.fegyverek = FegyverKezelo()
         self.ellensegek.clear()
@@ -140,6 +143,8 @@ class VoidSwarmEnv(gym.Env):
             if self.hajo.get_rect().colliderect(e.get_rect()):
                 self.sim.sebzodik(15)
                 self.ellensegek.remove(e)
+                if self.sim.done:
+                    break
                 continue
             for ak in self.akadalyok:
                 if e.get_rect().colliderect(ak.get_rect()):
@@ -157,13 +162,19 @@ class VoidSwarmEnv(gym.Env):
                 if irany.length() > 0:
                     self.hajo.poz += irany.normalize() * 200 * dt
 
-        self.fegyverek.frissit(
-            int(self.sim_time), dt, self.hajo.poz,
-            self.ellensegek, self.sim, self.akadalyok,
-        )
-
-        if self.sim.level > prev_level:
-            alkalmaz_upgrade(random.choice(UPGRADES)["id"], self.hajo, self.fegyverek, self.sim)
+        if not self.sim.done:
+            self.fegyverek.frissit(
+                int(self.sim_time), dt, self.hajo.poz,
+                self.ellensegek, self.sim, self.akadalyok,
+            )
+            for xp in self.fegyverek.xp_targyak[:]:
+                if self.hajo.get_rect().colliderect(xp.get_rect()):
+                    self.fegyverek.xp_targyak.remove(xp)
+                    self.sim.add_xp(xp.ertek)
+                    while prev_level < self.sim.level:
+                        valasztott = sorsol_upgradek(self.fegyverek, rng=self._rng)[0]
+                        alkalmaz_upgrade(valasztott["id"], self.hajo, self.fegyverek, self.sim)
+                        prev_level += 1
 
         hp_vesztes   = self._prev_hp - self.sim.hp
         kills_delta  = self.sim.kill_count - self._prev_kills
@@ -176,6 +187,8 @@ class VoidSwarmEnv(gym.Env):
 
         terminated = self.sim.done
         truncated  = self.step_szam >= MAX_LEPESEK_EP
+        if self.render_mode == "human":
+            self.render()
         return self._obs(), jutalom, terminated, truncated, {}
 
     def _obs(self):
@@ -203,11 +216,11 @@ class VoidSwarmEnv(gym.Env):
     def _spawn_ellenseg(self):
         cam_x = self.hajo.poz.x - SIM_W / 2
         cam_y = self.hajo.poz.y - SIM_H / 2
-        side  = random.randint(1, 4)
-        if   side == 1: pos = (cam_x + random.randint(0, SIM_W), cam_y - 50)
-        elif side == 2: pos = (cam_x + random.randint(0, SIM_W), cam_y + SIM_H + 50)
-        elif side == 3: pos = (cam_x - 50, cam_y + random.randint(0, SIM_H))
-        else:           pos = (cam_x + SIM_W + 50, cam_y + random.randint(0, SIM_H))
+        side  = self._rng.randint(1, 4)
+        if   side == 1: pos = (cam_x + self._rng.randint(0, SIM_W), cam_y - 50)
+        elif side == 2: pos = (cam_x + self._rng.randint(0, SIM_W), cam_y + SIM_H + 50)
+        elif side == 3: pos = (cam_x - 50, cam_y + self._rng.randint(0, SIM_H))
+        else:           pos = (cam_x + SIM_W + 50, cam_y + self._rng.randint(0, SIM_H))
         self.ellensegek.append(Ellenseg(pos[0], pos[1]))
 
     def _spawn_akadaly(self):
@@ -216,8 +229,9 @@ class VoidSwarmEnv(gym.Env):
         cam_x = self.hajo.poz.x - SIM_W / 2
         cam_y = self.hajo.poz.y - SIM_H / 2
         self.akadalyok.append(Akadaly(
-            cam_x + random.randint(-200, SIM_W + 200),
-            cam_y + random.randint(-200, SIM_H + 200),
+            cam_x + self._rng.randint(-200, SIM_W + 200),
+            cam_y + self._rng.randint(-200, SIM_H + 200),
+            rng=self._rng,
         ))
 
     def render(self):
@@ -238,6 +252,8 @@ class VoidSwarmEnv(gym.Env):
 
         for ak in self.akadalyok:
             ak.rajzol(self._screen, cam_x, cam_y)
+        for xp in self.fegyverek.xp_targyak:
+            xp.rajzol(self._screen, cam_x, cam_y)
         for e in self.ellensegek:
             e.rajzol(self._screen, cam_x, cam_y)
         self.fegyverek.rajzol(self._screen, cam_x, cam_y, self.hajo.poz)
@@ -347,7 +363,7 @@ def tanit(lepesek=200_000, render=False):
     )
 
     naplo = TanitasNaplo()
-    print(f"Tanítás indul  |  {lepesek:,} lépés  |  modell → {MODEL_FAJL}.zip  |  napló → {NAPLO_FAJL}")
+    print(f"Tanítás indul  |  {lepesek:,} lépés  |  modell: {MODEL_FAJL}.zip  |  napló: {NAPLO_FAJL}")
     modell.learn(total_timesteps=lepesek, callback=naplo)
     modell.save(MODEL_FAJL)
     env.close()
@@ -371,12 +387,13 @@ def jatsszon(modell_ut=MODEL_FAJL):
     while True:
         action, _ = modell.predict(obs, deterministic=True)
         obs, _, terminated, truncated, _ = env.step(int(action))
-        env.render()
         if terminated or truncated:
             obs, _ = env.reset()
 
 
 def feltolt_hf(repo_id, token=None):
+    from huggingface_hub import HfApi
+
     zip_ut = f"{MODEL_FAJL}.zip"
     if not os.path.exists(zip_ut):
         print(f"Nincs elmentett modell: {zip_ut}  –  Először futtasd: --mod tanit")
@@ -384,24 +401,25 @@ def feltolt_hf(repo_id, token=None):
     api = HfApi()
     api.create_repo(repo_id=repo_id, repo_type="model", exist_ok=True, token=token)
     api.upload_file(
-        path_or_fileobj=zip_ut, path_in_repo=zip_ut,
+        path_or_fileobj=zip_ut, path_in_repo=Path(zip_ut).name,
         repo_id=repo_id, repo_type="model", token=token,
     )
     if os.path.exists(NAPLO_FAJL):
         api.upload_file(
-            path_or_fileobj=NAPLO_FAJL, path_in_repo=NAPLO_FAJL,
+            path_or_fileobj=NAPLO_FAJL, path_in_repo=Path(NAPLO_FAJL).name,
             repo_id=repo_id, repo_type="model", token=token,
         )
     print(f"Feltöltve: https://huggingface.co/{repo_id}")
 
 
 def letolt_hf(repo_id, token=None):
+    from huggingface_hub import hf_hub_download
+
     ut = hf_hub_download(
-        repo_id=repo_id, filename=f"{MODEL_FAJL}.zip",
-        token=token, local_dir=".",
+        repo_id=repo_id, filename=f"{Path(MODEL_FAJL).name}.zip",
+        token=token, local_dir=FORRAS_MAPPA,
     )
-    PPO.load(ut).save(MODEL_FAJL)
-    print(f"Letöltve és elmentve: {MODEL_FAJL}.zip")
+    print(f"Letöltve: {ut}")
 
 
 class AIKezelo:
@@ -417,9 +435,10 @@ class AIKezelo:
             mod_ut = os.path.join(mappa, self.modell_nev)
             if not os.path.exists(f"{mod_ut}.zip") and os.path.exists(f"{self.modell_nev}.zip"):
                 mod_ut = self.modell_nev
-            self.modell = PPO.load(mod_ut)
+            self.modell = PPO.load(mod_ut, device="cpu")
             self._betoltve = True
-        except Exception:
+        except Exception as hiba:
+            print(f"A modellt nem sikerült betölteni: {hiba}")
             self.modell = None
             self._betoltve = False
 

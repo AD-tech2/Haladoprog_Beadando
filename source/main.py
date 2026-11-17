@@ -1,24 +1,30 @@
 import pygame
 import random
 import sys
-from sprite_entitasok import Hajo, Ellenseg, Lovedek, Akadaly
+from sprite_entitasok import Hajo, Ellenseg, Akadaly
 from ui_motor import JatekAllapot
 from fegyver_motor import FegyverKezelo
 from upgrades import sorsol_upgradek, alkalmaz_upgrade
 from eroforrasok import asset
-from ai_jatekos import AIKezelo
+
+try:
+    from ai_jatekos import AIKezelo
+except ImportError as hiba:
+    AIKezelo = None
+    print(f"Az AI mód nem érhető el: {hiba}")
 
 pygame.init()
 WIDTH, HEIGHT = 1920, 1080
 fullscreen = False
 screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED)
-pygame.display.set_caption("Void Swarm – F11: teljes képernyő | A: AI mód")
+pygame.display.set_caption("Void Swarm – F11: teljes képernyő | F2: AI mód")
 clock = pygame.time.Clock()
 
 ui = JatekAllapot(WIDTH, HEIGHT)
 hajo = Hajo()
 fegyverek = FegyverKezelo()
-ai_kezelo = AIKezelo()
+ai_kezelo = AIKezelo() if AIKezelo is not None else None
+ui.ai_elerheto = ai_kezelo is not None and ai_kezelo.van_modell()
 ellensegek = []
 akadalyok = []
 
@@ -63,7 +69,7 @@ while running:
             akadalyok.clear()
             ai_level_up_timer = None
 
-        elif ui.state in ("START", "GAME_OVER") and event.type == pygame.KEYDOWN and event.key == pygame.K_a:
+        elif ui.ai_elerheto and ui.state in ("START", "GAME_OVER") and event.type == pygame.KEYDOWN and event.key == pygame.K_F2:
             ui.reset()
             ui.ai_mod = True
             hajo = Hajo()
@@ -72,11 +78,11 @@ while running:
             akadalyok.clear()
             ai_level_up_timer = None
 
-        elif ui.state == "PLAYING" and event.type == pygame.KEYDOWN and event.key == pygame.K_a:
+        elif ui.ai_elerheto and ui.state == "PLAYING" and event.type == pygame.KEYDOWN and event.key == pygame.K_F2:
             ui.ai_mod = not ui.ai_mod
 
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            katt_eredmeny = ui.kattintas_kezeles(pygame.mouse.get_pos())
+            katt_eredmeny = ui.kattintas_kezeles(event.pos)
             if katt_eredmeny in ("START_HUMAN", "START_AI"):
                 ui.reset()
                 ui.ai_mod = (katt_eredmeny == "START_AI")
@@ -85,9 +91,7 @@ while running:
                 ellensegek.clear()
                 akadalyok.clear()
                 ai_level_up_timer = None
-            elif katt_eredmeny == "TOGGLE_AI":
-                pass
-            elif ui.state == "LEVEL_UP" and isinstance(katt_eredmeny, dict):
+            elif isinstance(katt_eredmeny, dict):
                 alkalmaz_upgrade(katt_eredmeny["id"], hajo, fegyverek, ui)
                 ai_level_up_timer = None
 
@@ -109,6 +113,9 @@ while running:
                     akadalyok[0].halvanyt()
                 akadalyok.append(Akadaly(ax, ay))
 
+    if not running:
+        break
+
     if ui.state == "LEVEL_UP":
         if not ui.aktualis_upgradek:
             ui.set_upgradek(sorsol_upgradek(fegyverek))
@@ -124,10 +131,10 @@ while running:
 
     if ui.state == "PLAYING" and not ui.paused:
         ui.frissit_ido()
-        cam_offset_x = hajo.poz.x - WIDTH / 2 + 20
-        cam_offset_y = hajo.poz.y - HEIGHT / 2 + 20
+        cam_offset_x = hajo.poz.x - WIDTH / 2
+        cam_offset_y = hajo.poz.y - HEIGHT / 2
 
-        if ui.ai_mod and ai_kezelo.van_modell():
+        if ui.ai_mod and ui.ai_elerheto:
             mx, my, irany_poz = ai_kezelo.dont(hajo, ellensegek, fegyverek, ui, cam_offset_x, cam_offset_y)
             move = pygame.math.Vector2(mx, my)
             if move.length() > 0:
@@ -196,7 +203,7 @@ while running:
 
         fegyverek.rajzol(screen, cam_offset_x, cam_offset_y, hajo.poz)
 
-        if not (ui.ai_mod and ai_kezelo.van_modell()):
+        if not (ui.ai_mod and ui.ai_elerheto):
             irany_poz = pygame.mouse.get_pos()
         hajo.rajzol(screen, cam_offset_x, cam_offset_y, irany_poz)
 

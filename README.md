@@ -19,3 +19,16 @@ megjelenítést a kijelzőhöz igazítja. A sprite-ok simított, képaránytart�
   Az XP-turbó ritka, de többször is megszerezhető.
   A szintlépés három különböző ajánlatot sorsol: a gyakori fejlesztések súlya 5,
   a ritkáké 1 (ez relatív súly, nem fix százalék).
+
+## Telepítés
+
+Példa Windows alatt a projekt mappájából:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python -m pip install pygame-ce==2.5.8
+.\.venv\Scripts\python source/main.py
+```
+
+Az ellenőrzött környezet Python 3.14.5 és pygame-ce 2.5.8. A gépi tanulási rész
+függőségeit a végleges megoldás alapján kell majd hozzáadni.

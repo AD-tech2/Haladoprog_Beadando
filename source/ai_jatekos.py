@@ -1,0 +1,493 @@
+import os
+import sys
+import json
+import time
+import random
+import numpy as np
+import pygame
+import gymnasium as gym
+from gymnasium import spaces
+from stable_baselines3 import PPO
+from stable_baselines3.common.callbacks import BaseCallback
+from stable_baselines3.common.monitor import Monitor
+from huggingface_hub import HfApi, hf_hub_download
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sprite_entitasok import Hajo, Ellenseg, Akadaly
+from fegyver_motor import FegyverKezelo
+from upgrades import UPGRADES, alkalmaz_upgrade
+
+NAPLO_FAJL     = "tanitas_naplo.json"
+MODEL_FAJL     = "void_swarm_ppo"
+HF_REPO_ID     = "felhasznalo/void-swarm-ppo"
+N_ELLENSEG_OBS = 6
+MAX_DIST        = 1200.0
+SIM_W, SIM_H   = 800, 600
+MS_PER_STEP    = 1000.0 / 60.0
+MAX_LEPESEK_EP = 18000
+
+
+AKCIO_VEKTOROK = {
+    0: ( 0,  0), 1: ( 0, -1), 2: ( 0,  1),
+    3: (-1,  0), 4: ( 1,  0), 5: (-1, -1),
+    6: ( 1, -1), 7: (-1,  1), 8: ( 1,  1),
+}
+
+
+class GameSim:
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.hp                = 100
+        self.max_hp            = 100
+        self.kill_count        = 0
+        self.xp                = 0
+        self.max_xp            = 100
+        self.xp_szorzo         = 1
+        self.sebzes_csokkentas = 0
+        self.level             = 1
+        self.done              = False
+
+    def add_xp(self, v):
+        self.xp += v * self.xp_szorzo
+        if self.xp >= self.max_xp:
+            self.xp    -= self.max_xp
+            self.max_xp = int(self.max_xp * 1.2)
+            self.level += 1
+
+    def sebzodik(self, v):
+        self.hp -= max(1, v - self.sebzes_csokkentas)
+        if self.hp <= 0:
+            self.hp   = 0
+            self.done = True
+
+
+class VoidSwarmEnv(gym.Env):
+    metadata  = {"render_modes": ["human"]}
+    _OBS_SIZE = 1 + N_ELLENSEG_OBS * 3 + 2
+
+    def __init__(self, render_mode=None):
+        super().__init__()
+        self.render_mode = render_mode
+
+        self.observation_space = spaces.Box(
+            low=-1.0, high=1.0, shape=(self._OBS_SIZE,), dtype=np.float32
+        )
+        self.action_space = spaces.Discrete(9)
+
+        self._init_pygame()
+
+        self.hajo       = None
+        self.fegyverek  = None
+        self.ellensegek = []
+        self.akadalyok  = []
+        self.sim        = GameSim()
+        self.sim_time   = 0.0
+        self.step_szam  = 0
+        self._prev_hp    = 100
+        self._prev_kills = 0
+        self._screen    = None
+        self._clock     = None
+        self._font      = None
+
+    def _init_pygame(self):
+        if self.render_mode != "human":
+            os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+            os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+        if not pygame.get_init():
+            pygame.init()
+        if self.render_mode == "human":
+            self._screen = pygame.display.set_mode((SIM_W, SIM_H))
+            pygame.display.set_caption("Void Swarm – AI Játékos")
+            self._clock  = pygame.time.Clock()
+            self._font   = pygame.font.SysFont(None, 30)
+        else:
+            pygame.display.set_mode((1, 1))
+
+    def reset(self, seed=None, options=None):
+        super().reset(seed=seed)
+        self.hajo      = Hajo()
+        self.fegyverek = FegyverKezelo()
+        self.ellensegek.clear()
+        self.akadalyok.clear()
+        self.sim.reset()
+        self.sim_time    = 0.0
+        self.step_szam   = 0
+        self._prev_hp    = self.sim.hp
+        self._prev_kills = 0
+        return self._obs(), {}
+
+    def step(self, action):
+        self.sim_time  += MS_PER_STEP
+        self.step_szam += 1
+        dt = MS_PER_STEP / 1000.0
+
+        mx, my = AKCIO_VEKTOROK[int(action)]
+        mozgas = pygame.math.Vector2(mx, my)
+        if mozgas.length() > 0:
+            self.hajo.poz += mozgas.normalize() * self.hajo.sebesseg * dt
+
+        if self.step_szam % 30 == 0:
+            self._spawn_ellenseg()
+        if self.step_szam % 240 == 0:
+            self._spawn_akadaly()
+
+        prev_level = self.sim.level
+
+        for e in self.ellensegek[:]:
+            e.mozog(self.hajo.poz, dt)
+            if self.hajo.get_rect().colliderect(e.get_rect()):
+                self.sim.sebzodik(15)
+                self.ellensegek.remove(e)
+                continue
+            for ak in self.akadalyok:
+                if e.get_rect().colliderect(ak.get_rect()):
+                    irany = e.poz - ak.poz
+                    if irany.length() > 0:
+                        e.poz += irany.normalize() * 60 * dt
+
+        for ak in self.akadalyok[:]:
+            ak.frissit(dt)
+            if not ak.elo():
+                self.akadalyok.remove(ak)
+                continue
+            if self.hajo.get_rect().colliderect(ak.get_rect()):
+                irany = self.hajo.poz - ak.poz
+                if irany.length() > 0:
+                    self.hajo.poz += irany.normalize() * 200 * dt
+
+        self.fegyverek.frissit(
+            int(self.sim_time), dt, self.hajo.poz,
+            self.ellensegek, self.sim, self.akadalyok,
+        )
+
+        if self.sim.level > prev_level:
+            alkalmaz_upgrade(random.choice(UPGRADES)["id"], self.hajo, self.fegyverek, self.sim)
+
+        hp_vesztes   = self._prev_hp - self.sim.hp
+        kills_delta  = self.sim.kill_count - self._prev_kills
+        jutalom      = 0.01 + kills_delta * 2.0 - hp_vesztes * 0.1
+        if self.sim.done:
+            jutalom -= 10.0
+
+        self._prev_hp    = self.sim.hp
+        self._prev_kills = self.sim.kill_count
+
+        terminated = self.sim.done
+        truncated  = self.step_szam >= MAX_LEPESEK_EP
+        return self._obs(), jutalom, terminated, truncated, {}
+
+    def _obs(self):
+        v = np.zeros(self._OBS_SIZE, dtype=np.float32)
+        v[0] = self.sim.hp / self.sim.max_hp
+
+        sorted_e = sorted(
+            self.ellensegek,
+            key=lambda e: self.hajo.poz.distance_to(e.poz),
+        )[:N_ELLENSEG_OBS]
+
+        for i, e in enumerate(sorted_e):
+            rel  = e.poz - self.hajo.poz
+            dist = self.hajo.poz.distance_to(e.poz)
+            v[1 + i * 3] = float(np.clip(rel.x / MAX_DIST, -1.0,  1.0))
+            v[2 + i * 3] = float(np.clip(rel.y / MAX_DIST, -1.0,  1.0))
+            v[3 + i * 3] = float(np.clip(dist  / MAX_DIST,  0.0,  1.0))
+
+        aoe_elapsed  = self.sim_time - self.fegyverek.utolso_aoe
+        proj_elapsed = self.sim_time - self.fegyverek.utolso_projektil
+        v[-2] = float(np.clip(aoe_elapsed  / self.fegyverek.aoe_cooldown,       0.0, 1.0))
+        v[-1] = float(np.clip(proj_elapsed / self.fegyverek.projektil_cooldown, 0.0, 1.0))
+        return v
+
+    def _spawn_ellenseg(self):
+        cam_x = self.hajo.poz.x - SIM_W / 2
+        cam_y = self.hajo.poz.y - SIM_H / 2
+        side  = random.randint(1, 4)
+        if   side == 1: pos = (cam_x + random.randint(0, SIM_W), cam_y - 50)
+        elif side == 2: pos = (cam_x + random.randint(0, SIM_W), cam_y + SIM_H + 50)
+        elif side == 3: pos = (cam_x - 50, cam_y + random.randint(0, SIM_H))
+        else:           pos = (cam_x + SIM_W + 50, cam_y + random.randint(0, SIM_H))
+        self.ellensegek.append(Ellenseg(pos[0], pos[1]))
+
+    def _spawn_akadaly(self):
+        if len(self.akadalyok) >= 10:
+            self.akadalyok[0].halvanyt()
+        cam_x = self.hajo.poz.x - SIM_W / 2
+        cam_y = self.hajo.poz.y - SIM_H / 2
+        self.akadalyok.append(Akadaly(
+            cam_x + random.randint(-200, SIM_W + 200),
+            cam_y + random.randint(-200, SIM_H + 200),
+        ))
+
+    def render(self):
+        if self.render_mode != "human" or self._screen is None:
+            return
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                self.close()
+                sys.exit()
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                self.close()
+                sys.exit()
+
+        self._screen.fill((30, 30, 40))
+        cam_x = self.hajo.poz.x - SIM_W / 2 + 20
+        cam_y = self.hajo.poz.y - SIM_H / 2 + 20
+
+        for ak in self.akadalyok:
+            ak.rajzol(self._screen, cam_x, cam_y)
+        for e in self.ellensegek:
+            e.rajzol(self._screen, cam_x, cam_y)
+        self.fegyverek.rajzol(self._screen, cam_x, cam_y, self.hajo.poz)
+
+        if self.ellensegek:
+            legkozelebbi = min(self.ellensegek, key=lambda e: self.hajo.poz.distance_to(e.poz))
+            rel = legkozelebbi.poz - self.hajo.poz
+            aim = (SIM_W // 2 + int(rel.x), SIM_H // 2 + int(rel.y))
+        else:
+            aim = (SIM_W // 2, 0)
+        self.hajo.rajzol(self._screen, cam_x, cam_y, aim)
+
+        hud1 = self._font.render(
+            f"HP: {self.sim.hp}/{self.sim.max_hp}   Kill: {self.sim.kill_count}   Szint: {self.sim.level}",
+            True, (255, 255, 255),
+        )
+        hud2 = self._font.render(
+            f"Lépés: {self.step_szam}   Ellenség: {len(self.ellensegek)}",
+            True, (180, 220, 255),
+        )
+        ai_cimke = self._font.render("[ AI JÁTÉKOS ]", True, (255, 215, 0))
+        self._screen.blit(hud1, (10, 10))
+        self._screen.blit(hud2, (10, 38))
+        self._screen.blit(ai_cimke, (SIM_W - ai_cimke.get_width() - 10, 10))
+
+        pygame.display.flip()
+        if self._clock:
+            self._clock.tick(60)
+
+    def close(self):
+        if pygame.get_init():
+            pygame.quit()
+
+
+class TanitasNaplo(BaseCallback):
+    def __init__(self, naplo_ut=NAPLO_FAJL, mentesi_gyak=5000):
+        super().__init__()
+        self.naplo_ut     = naplo_ut
+        self.mentesi_gyak = mentesi_gyak
+        self.epizodok     = []
+        self.indulas      = time.time()
+
+    def _on_step(self):
+        infos = self.locals.get("infos", [{}])
+        if infos and "episode" in infos[0]:
+            ep = infos[0]["episode"]
+            self.epizodok.append({
+                "ep":      len(self.epizodok) + 1,
+                "lepesek": int(ep.get("l", 0)),
+                "jutalom": round(float(ep.get("r", 0.0)), 3),
+                "ido_mp":  round(time.time() - self.indulas, 1),
+            })
+            if len(self.epizodok) % 10 == 0:
+                utolso  = self.epizodok[-10:]
+                atl_jut = sum(e["jutalom"] for e in utolso) / len(utolso)
+                atl_lep = sum(e["lepesek"] for e in utolso) / len(utolso)
+                print(
+                    f"[Ep {len(self.epizodok):>5}]"
+                    f"  átl. jutalom: {atl_jut:>8.2f}"
+                    f"  átl. lépés: {atl_lep:>7.0f}"
+                    f"  ({round(time.time() - self.indulas, 0):.0f}s)"
+                )
+
+        if self.n_calls % self.mentesi_gyak == 0:
+            self._mentes()
+        return True
+
+    def _on_training_end(self):
+        self._mentes()
+
+    def _mentes(self):
+        adat = {
+            "algoritmus":    "PPO",
+            "indulas_unix":  round(self.indulas, 2),
+            "osszes_lepes":  self.n_calls,
+            "epizod_szam":   len(self.epizodok),
+            "megfigyeles_merete": VoidSwarmEnv._OBS_SIZE,
+            "akcio_tere":    9,
+            "jutalom_struktura": {
+                "tuleles_lepesenkent": 0.01,
+                "kill":               2.0,
+                "hp_vesztes":        -0.1,
+                "halalozas":         -10.0,
+            },
+            "utolso_100_ep": self.epizodok[-100:],
+        }
+        with open(self.naplo_ut, "w", encoding="utf-8") as f:
+            json.dump(adat, f, indent=2, ensure_ascii=False)
+
+
+def tanit(lepesek=200_000, render=False):
+    env = VoidSwarmEnv(render_mode="human" if render else None)
+    env = Monitor(env)
+
+    modell = PPO(
+        "MlpPolicy",
+        env,
+        verbose=0,
+        learning_rate=3e-4,
+        n_steps=2048,
+        batch_size=64,
+        n_epochs=10,
+        gamma=0.99,
+        gae_lambda=0.95,
+        clip_range=0.2,
+        policy_kwargs={"net_arch": [128, 128]},
+    )
+
+    naplo = TanitasNaplo()
+    print(f"Tanítás indul  |  {lepesek:,} lépés  |  modell → {MODEL_FAJL}.zip  |  napló → {NAPLO_FAJL}")
+    modell.learn(total_timesteps=lepesek, callback=naplo)
+    modell.save(MODEL_FAJL)
+    env.close()
+    print(f"Kész. Modell mentve: {MODEL_FAJL}.zip")
+    return modell
+
+
+def jatsszon(modell_ut=MODEL_FAJL):
+    env = VoidSwarmEnv(render_mode="human")
+    zip_ut = f"{modell_ut}.zip"
+
+    if not os.path.exists(zip_ut):
+        print(f"Nem található modell: {zip_ut}  –  Először futtasd: --mod tanit")
+        env.close()
+        return
+
+    modell = PPO.load(modell_ut, env=env)
+    obs, _ = env.reset()
+    print("AI játszik. Kilépés: ESC vagy ablak bezárása.")
+
+    while True:
+        action, _ = modell.predict(obs, deterministic=True)
+        obs, _, terminated, truncated, _ = env.step(int(action))
+        env.render()
+        if terminated or truncated:
+            obs, _ = env.reset()
+
+
+def feltolt_hf(repo_id, token=None):
+    zip_ut = f"{MODEL_FAJL}.zip"
+    if not os.path.exists(zip_ut):
+        print(f"Nincs elmentett modell: {zip_ut}  –  Először futtasd: --mod tanit")
+        return
+    api = HfApi()
+    api.create_repo(repo_id=repo_id, repo_type="model", exist_ok=True, token=token)
+    api.upload_file(
+        path_or_fileobj=zip_ut, path_in_repo=zip_ut,
+        repo_id=repo_id, repo_type="model", token=token,
+    )
+    if os.path.exists(NAPLO_FAJL):
+        api.upload_file(
+            path_or_fileobj=NAPLO_FAJL, path_in_repo=NAPLO_FAJL,
+            repo_id=repo_id, repo_type="model", token=token,
+        )
+    print(f"Feltöltve: https://huggingface.co/{repo_id}")
+
+
+def letolt_hf(repo_id, token=None):
+    ut = hf_hub_download(
+        repo_id=repo_id, filename=f"{MODEL_FAJL}.zip",
+        token=token, local_dir=".",
+    )
+    PPO.load(ut).save(MODEL_FAJL)
+    print(f"Letöltve és elmentve: {MODEL_FAJL}.zip")
+
+
+class AIKezelo:
+    def __init__(self, modell_nev=MODEL_FAJL):
+        self.modell_nev = modell_nev
+        self.modell = None
+        self._betoltve = False
+        self._betoltes()
+
+    def _betoltes(self):
+        try:
+            mappa = os.path.dirname(os.path.abspath(__file__))
+            mod_ut = os.path.join(mappa, self.modell_nev)
+            if not os.path.exists(f"{mod_ut}.zip") and os.path.exists(f"{self.modell_nev}.zip"):
+                mod_ut = self.modell_nev
+            self.modell = PPO.load(mod_ut)
+            self._betoltve = True
+        except Exception:
+            self.modell = None
+            self._betoltve = False
+
+    def van_modell(self):
+        return self._betoltve and self.modell is not None
+
+    def szamits_obs(self, hajo, ellensegek, fegyverek, ui):
+        v = np.zeros(VoidSwarmEnv._OBS_SIZE, dtype=np.float32)
+        v[0] = ui.hp / max(1, ui.max_hp)
+
+        sorted_e = sorted(
+            ellensegek,
+            key=lambda e: hajo.poz.distance_to(e.poz)
+        )[:N_ELLENSEG_OBS]
+
+        for i, e in enumerate(sorted_e):
+            rel = e.poz - hajo.poz
+            dist = hajo.poz.distance_to(e.poz)
+            v[1 + i * 3] = float(np.clip(rel.x / MAX_DIST, -1.0, 1.0))
+            v[2 + i * 3] = float(np.clip(rel.y / MAX_DIST, -1.0, 1.0))
+            v[3 + i * 3] = float(np.clip(dist / MAX_DIST, 0.0, 1.0))
+
+        aoe_elapsed = ui.elapsed_time - fegyverek.utolso_aoe
+        proj_elapsed = ui.elapsed_time - fegyverek.utolso_projektil
+        v[-2] = float(np.clip(aoe_elapsed / fegyverek.aoe_cooldown, 0.0, 1.0))
+        v[-1] = float(np.clip(proj_elapsed / fegyverek.projektil_cooldown, 0.0, 1.0))
+        return v
+
+    def dont(self, hajo, ellensegek, fegyverek, ui, cam_x, cam_y):
+        if not self.van_modell():
+            return 0, 0, (SIM_W // 2, SIM_H // 2)
+
+        obs = self.szamits_obs(hajo, ellensegek, fegyverek, ui)
+        action, _ = self.modell.predict(obs, deterministic=True)
+        mx, my = AKCIO_VEKTOROK.get(int(action), (0, 0))
+
+        if ellensegek:
+            legkozelebbi = min(ellensegek, key=lambda e: hajo.poz.distance_to(e.poz))
+            kepernyo_cel = (
+                legkozelebbi.poz.x - cam_x,
+                legkozelebbi.poz.y - cam_y
+            )
+        else:
+            kepernyo_cel = (
+                hajo.poz.x - cam_x + mx * 100,
+                hajo.poz.y - cam_y + my * 100 if (mx or my) else hajo.poz.y - cam_y - 100
+            )
+
+        return mx, my, kepernyo_cel
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Void Swarm AI – Megerősítéses tanulás (PPO)")
+    parser.add_argument("--mod",     choices=["tanit", "jatsszon", "hf_feltolt", "hf_letolt"],
+                        default="tanit", help="Futtatási mód")
+    parser.add_argument("--lepesek", type=int,  default=200_000,
+                        help="Tanítási lépések száma (alapértelmezett: 200 000)")
+    parser.add_argument("--render",  action="store_true",
+                        help="Játék megjelenítése tanítás közben (lassabb)")
+    parser.add_argument("--repo",    type=str,  default=HF_REPO_ID,
+                        help="HuggingFace repository (pl. felhasznalo/void-swarm-ppo)")
+    parser.add_argument("--token",   type=str,  default=None,
+                        help="HuggingFace API token (write hozzáféréshez)")
+    args = parser.parse_args()
+
+    if   args.mod == "tanit":       tanit(lepesek=args.lepesek, render=args.render)
+    elif args.mod == "jatsszon":    jatsszon()
+    elif args.mod == "hf_feltolt":  feltolt_hf(repo_id=args.repo, token=args.token)
+    elif args.mod == "hf_letolt":   letolt_hf(repo_id=args.repo, token=args.token)

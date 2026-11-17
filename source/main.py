@@ -6,19 +6,24 @@ from ui_motor import JatekAllapot
 from fegyver_motor import FegyverKezelo
 from upgrades import sorsol_upgradek, alkalmaz_upgrade
 from eroforrasok import asset
+from ai_jatekos import AIKezelo
 
 pygame.init()
 WIDTH, HEIGHT = 800, 600
 fullscreen = False
 screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED)
-pygame.display.set_caption("Void Swarm – F11: teljes képernyő")
+pygame.display.set_caption("Void Swarm – F11: teljes képernyő | A: AI mód")
 clock = pygame.time.Clock()
 
 ui = JatekAllapot(WIDTH, HEIGHT)
 hajo = Hajo()
 fegyverek = FegyverKezelo()
+ai_kezelo = AIKezelo()
 ellensegek = []
 akadalyok = []
+
+ai_level_up_timer = None
+irany_poz = (WIDTH // 2, HEIGHT // 2)
 
 SPAWN_EVENT = pygame.USEREVENT + 1
 pygame.time.set_timer(SPAWN_EVENT, 500)
@@ -51,10 +56,40 @@ while running:
 
         if ui.state in ("START", "GAME_OVER") and event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
             ui.reset()
+            ui.ai_mod = False
             hajo = Hajo()
             fegyverek = FegyverKezelo()
             ellensegek.clear()
             akadalyok.clear()
+            ai_level_up_timer = None
+
+        elif ui.state in ("START", "GAME_OVER") and event.type == pygame.KEYDOWN and event.key == pygame.K_a:
+            ui.reset()
+            ui.ai_mod = True
+            hajo = Hajo()
+            fegyverek = FegyverKezelo()
+            ellensegek.clear()
+            akadalyok.clear()
+            ai_level_up_timer = None
+
+        elif ui.state == "PLAYING" and event.type == pygame.KEYDOWN and event.key == pygame.K_a:
+            ui.ai_mod = not ui.ai_mod
+
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            katt_eredmeny = ui.kattintas_kezeles(pygame.mouse.get_pos())
+            if katt_eredmeny in ("START_HUMAN", "START_AI"):
+                ui.reset()
+                ui.ai_mod = (katt_eredmeny == "START_AI")
+                hajo = Hajo()
+                fegyverek = FegyverKezelo()
+                ellensegek.clear()
+                akadalyok.clear()
+                ai_level_up_timer = None
+            elif katt_eredmeny == "TOGGLE_AI":
+                pass
+            elif ui.state == "LEVEL_UP" and isinstance(katt_eredmeny, dict):
+                alkalmaz_upgrade(katt_eredmeny["id"], hajo, fegyverek, ui)
+                ai_level_up_timer = None
 
         elif ui.state == "PLAYING" and not ui.paused:
             if event.type == SPAWN_EVENT:
@@ -74,18 +109,33 @@ while running:
                     akadalyok[0].halvanyt()
                 akadalyok.append(Akadaly(ax, ay))
 
-        elif ui.state == "LEVEL_UP" and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            valasztott = ui.kattintas_kezeles(pygame.mouse.get_pos())
-            if valasztott:
-                alkalmaz_upgrade(valasztott["id"], hajo, fegyverek, ui)
-
-    if ui.state == "LEVEL_UP" and not ui.aktualis_upgradek:
-        ui.set_upgradek(sorsol_upgradek(fegyverek))
+    if ui.state == "LEVEL_UP":
+        if not ui.aktualis_upgradek:
+            ui.set_upgradek(sorsol_upgradek(fegyverek))
+        if ui.ai_mod:
+            if ai_level_up_timer is None:
+                ai_level_up_timer = pygame.time.get_ticks()
+            elif pygame.time.get_ticks() - ai_level_up_timer > 450:
+                ai_level_up_timer = None
+                if ui.cards and ui.aktualis_upgradek:
+                    valasztott = ui.kattintas_kezeles(ui.cards[0].center)
+                    if isinstance(valasztott, dict):
+                        alkalmaz_upgrade(valasztott["id"], hajo, fegyverek, ui)
 
     if ui.state == "PLAYING" and not ui.paused:
         ui.frissit_ido()
-        gombok = pygame.key.get_pressed()
-        hajo.mozog(gombok, dt)
+        cam_offset_x = hajo.poz.x - WIDTH / 2 + 20
+        cam_offset_y = hajo.poz.y - HEIGHT / 2 + 20
+
+        if ui.ai_mod and ai_kezelo.van_modell():
+            mx, my, irany_poz = ai_kezelo.dont(hajo, ellensegek, fegyverek, ui, cam_offset_x, cam_offset_y)
+            move = pygame.math.Vector2(mx, my)
+            if move.length() > 0:
+                hajo.poz += move.normalize() * hajo.sebesseg * dt
+        else:
+            gombok = pygame.key.get_pressed()
+            hajo.mozog(gombok, dt)
+            irany_poz = pygame.mouse.get_pos()
 
         for e in ellensegek[:]:
             e.mozog(hajo.poz, dt)
@@ -112,7 +162,6 @@ while running:
                     hajo.poz += irany.normalize() * 200 * dt
 
         if ui.state == "PLAYING":
-            
             fegyverek.frissit(ui.elapsed_time, dt, hajo.poz, ellensegek, ui, akadalyok)
             for xp in fegyverek.xp_targyak[:]:
                 if hajo.get_rect().colliderect(xp.get_rect()):
@@ -147,8 +196,9 @@ while running:
 
         fegyverek.rajzol(screen, cam_offset_x, cam_offset_y, hajo.poz)
 
-        eger_poz = pygame.mouse.get_pos()
-        hajo.rajzol(screen, cam_offset_x, cam_offset_y, eger_poz)
+        if not (ui.ai_mod and ai_kezelo.van_modell()):
+            irany_poz = pygame.mouse.get_pos()
+        hajo.rajzol(screen, cam_offset_x, cam_offset_y, irany_poz)
 
     ui.rajzol(screen)
     pygame.display.flip()

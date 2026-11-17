@@ -1,0 +1,616 @@
+{
+  "algoritmus": "PPO",
+  "indulas_unix": 1794944366.65,
+  "osszes_lepes": 501760,
+  "epizod_szam": 375,
+  "megfigyeles_merete": 21,
+  "akcio_tere": 9,
+  "jutalom_struktura": {
+    "tuleles_lepesenkent": 0.01,
+    "kill": 2.0,
+    "hp_vesztes": -0.1,
+    "halalozas": -10.0
+  },
+  "utolso_100_ep": [
+    {
+      "ep": 276,
+      "lepesek": 2547,
+      "jutalom": 111.47,
+      "ido_mp": 436.8
+    },
+    {
+      "ep": 277,
+      "lepesek": 1193,
+      "jutalom": 39.93,
+      "ido_mp": 438.6
+    },
+    {
+      "ep": 278,
+      "lepesek": 2215,
+      "jutalom": 122.15,
+      "ido_mp": 441.2
+    },
+    {
+      "ep": 279,
+      "lepesek": 2158,
+      "jutalom": 93.58,
+      "ido_mp": 443.8
+    },
+    {
+      "ep": 280,
+      "lepesek": 899,
+      "jutalom": 18.99,
+      "ido_mp": 444.4
+    },
+    {
+      "ep": 281,
+      "lepesek": 2391,
+      "jutalom": 123.91,
+      "ido_mp": 447.2
+    },
+    {
+      "ep": 282,
+      "lepesek": 2809,
+      "jutalom": 144.09,
+      "ido_mp": 451.4
+    },
+    {
+      "ep": 283,
+      "lepesek": 879,
+      "jutalom": 16.79,
+      "ido_mp": 452.0
+    },
+    {
+      "ep": 284,
+      "lepesek": 935,
+      "jutalom": 27.35,
+      "ido_mp": 453.6
+    },
+    {
+      "ep": 285,
+      "lepesek": 2093,
+      "jutalom": 96.93,
+      "ido_mp": 456.1
+    },
+    {
+      "ep": 286,
+      "lepesek": 1796,
+      "jutalom": 71.96,
+      "ido_mp": 457.4
+    },
+    {
+      "ep": 287,
+      "lepesek": 1055,
+      "jutalom": 32.55,
+      "ido_mp": 459.1
+    },
+    {
+      "ep": 288,
+      "lepesek": 1183,
+      "jutalom": 33.83,
+      "ido_mp": 461.0
+    },
+    {
+      "ep": 289,
+      "lepesek": 1550,
+      "jutalom": 61.5,
+      "ido_mp": 462.1
+    },
+    {
+      "ep": 290,
+      "lepesek": 1973,
+      "jutalom": 73.73,
+      "ido_mp": 464.5
+    },
+    {
+      "ep": 291,
+      "lepesek": 2339,
+      "jutalom": 101.39,
+      "ido_mp": 467.3
+    },
+    {
+      "ep": 292,
+      "lepesek": 3175,
+      "jutalom": 155.75,
+      "ido_mp": 471.7
+    },
+    {
+      "ep": 293,
+      "lepesek": 1906,
+      "jutalom": 75.06,
+      "ido_mp": 474.1
+    },
+    {
+      "ep": 294,
+      "lepesek": 2280,
+      "jutalom": 102.8,
+      "ido_mp": 476.9
+    },
+    {
+      "ep": 295,
+      "lepesek": 1361,
+      "jutalom": 49.61,
+      "ido_mp": 478.8
+    },
+    {
+      "ep": 296,
+      "lepesek": 1510,
+      "jutalom": 55.1,
+      "ido_mp": 479.8
+    },
+    {
+      "ep": 297,
+      "lepesek": 1357,
+      "jutalom": 53.57,
+      "ido_mp": 481.8
+    },
+    {
+      "ep": 298,
+      "lepesek": 1607,
+      "jutalom": 62.07,
+      "ido_mp": 483.9
+    },
+    {
+      "ep": 299,
+      "lepesek": 1799,
+      "jutalom": 67.99,
+      "ido_mp": 486.3
+    },
+    {
+      "ep": 300,
+      "lepesek": 1858,
+      "jutalom": 82.58,
+      "ido_mp": 488.6
+    },
+    {
+      "ep": 301,
+      "lepesek": 1643,
+      "jutalom": 62.43,
+      "ido_mp": 489.8
+    },
+    {
+      "ep": 302,
+      "lepesek": 3102,
+      "jutalom": 187.02,
+      "ido_mp": 494.1
+    },
+    {
+      "ep": 303,
+      "lepesek": 1559,
+      "jutalom": 63.59,
+      "ido_mp": 496.1
+    },
+    {
+      "ep": 304,
+      "lepesek": 1464,
+      "jutalom": 52.64,
+      "ido_mp": 497.1
+    },
+    {
+      "ep": 305,
+      "lepesek": 883,
+      "jutalom": 20.83,
+      "ido_mp": 498.8
+    },
+    {
+      "ep": 306,
+      "lepesek": 1800,
+      "jutalom": 74.0,
+      "ido_mp": 501.0
+    },
+    {
+      "ep": 307,
+      "lepesek": 867,
+      "jutalom": 18.67,
+      "ido_mp": 501.6
+    },
+    {
+      "ep": 308,
+      "lepesek": 800,
+      "jutalom": 16.0,
+      "ido_mp": 503.2
+    },
+    {
+      "ep": 309,
+      "lepesek": 1061,
+      "jutalom": 26.61,
+      "ido_mp": 503.9
+    },
+    {
+      "ep": 310,
+      "lepesek": 1166,
+      "jutalom": 43.66,
+      "ido_mp": 506.0
+    },
+    {
+      "ep": 311,
+      "lepesek": 773,
+      "jutalom": 11.73,
+      "ido_mp": 506.5
+    },
+    {
+      "ep": 312,
+      "lepesek": 998,
+      "jutalom": 27.98,
+      "ido_mp": 507.1
+    },
+    {
+      "ep": 313,
+      "lepesek": 1430,
+      "jutalom": 48.3,
+      "ido_mp": 509.1
+    },
+    {
+      "ep": 314,
+      "lepesek": 2491,
+      "jutalom": 132.91,
+      "ido_mp": 512.0
+    },
+    {
+      "ep": 315,
+      "lepesek": 1052,
+      "jutalom": 30.52,
+      "ido_mp": 513.6
+    },
+    {
+      "ep": 316,
+      "lepesek": 1117,
+      "jutalom": 37.17,
+      "ido_mp": 514.4
+    },
+    {
+      "ep": 317,
+      "lepesek": 1621,
+      "jutalom": 68.21,
+      "ido_mp": 516.5
+    },
+    {
+      "ep": 318,
+      "lepesek": 2684,
+      "jutalom": 134.84,
+      "ido_mp": 520.5
+    },
+    {
+      "ep": 319,
+      "lepesek": 1189,
+      "jutalom": 45.89,
+      "ido_mp": 521.3
+    },
+    {
+      "ep": 320,
+      "lepesek": 1487,
+      "jutalom": 64.87,
+      "ido_mp": 523.4
+    },
+    {
+      "ep": 321,
+      "lepesek": 1400,
+      "jutalom": 56.0,
+      "ido_mp": 525.4
+    },
+    {
+      "ep": 322,
+      "lepesek": 1679,
+      "jutalom": 76.79,
+      "ido_mp": 526.6
+    },
+    {
+      "ep": 323,
+      "lepesek": 1297,
+      "jutalom": 48.97,
+      "ido_mp": 528.5
+    },
+    {
+      "ep": 324,
+      "lepesek": 1339,
+      "jutalom": 57.39,
+      "ido_mp": 530.5
+    },
+    {
+      "ep": 325,
+      "lepesek": 2509,
+      "jutalom": 135.09,
+      "ido_mp": 533.3
+    },
+    {
+      "ep": 326,
+      "lepesek": 2338,
+      "jutalom": 115.38,
+      "ido_mp": 536.2
+    },
+    {
+      "ep": 327,
+      "lepesek": 1076,
+      "jutalom": 34.76,
+      "ido_mp": 537.9
+    },
+    {
+      "ep": 328,
+      "lepesek": 1550,
+      "jutalom": 53.5,
+      "ido_mp": 538.9
+    },
+    {
+      "ep": 329,
+      "lepesek": 1071,
+      "jutalom": 30.71,
+      "ido_mp": 540.7
+    },
+    {
+      "ep": 330,
+      "lepesek": 1037,
+      "jutalom": 28.37,
+      "ido_mp": 541.4
+    },
+    {
+      "ep": 331,
+      "lepesek": 1257,
+      "jutalom": 44.57,
+      "ido_mp": 543.2
+    },
+    {
+      "ep": 332,
+      "lepesek": 1837,
+      "jutalom": 88.37,
+      "ido_mp": 545.5
+    },
+    {
+      "ep": 333,
+      "lepesek": 1476,
+      "jutalom": 64.76,
+      "ido_mp": 547.6
+    },
+    {
+      "ep": 334,
+      "lepesek": 1661,
+      "jutalom": 76.61,
+      "ido_mp": 548.7
+    },
+    {
+      "ep": 335,
+      "lepesek": 1553,
+      "jutalom": 67.53,
+      "ido_mp": 550.8
+    },
+    {
+      "ep": 336,
+      "lepesek": 2318,
+      "jutalom": 117.18,
+      "ido_mp": 553.6
+    },
+    {
+      "ep": 337,
+      "lepesek": 1781,
+      "jutalom": 81.81,
+      "ido_mp": 555.9
+    },
+    {
+      "ep": 338,
+      "lepesek": 1425,
+      "jutalom": 58.25,
+      "ido_mp": 557.9
+    },
+    {
+      "ep": 339,
+      "lepesek": 1283,
+      "jutalom": 48.83,
+      "ido_mp": 558.8
+    },
+    {
+      "ep": 340,
+      "lepesek": 1596,
+      "jutalom": 67.96,
+      "ido_mp": 561.0
+    },
+    {
+      "ep": 341,
+      "lepesek": 2273,
+      "jutalom": 92.73,
+      "ido_mp": 563.7
+    },
+    {
+      "ep": 342,
+      "lepesek": 2093,
+      "jutalom": 108.93,
+      "ido_mp": 566.4
+    },
+    {
+      "ep": 343,
+      "lepesek": 1601,
+      "jutalom": 72.01,
+      "ido_mp": 568.5
+    },
+    {
+      "ep": 344,
+      "lepesek": 1426,
+      "jutalom": 48.26,
+      "ido_mp": 570.5
+    },
+    {
+      "ep": 345,
+      "lepesek": 2216,
+      "jutalom": 116.16,
+      "ido_mp": 573.1
+    },
+    {
+      "ep": 346,
+      "lepesek": 1592,
+      "jutalom": 69.92,
+      "ido_mp": 575.2
+    },
+    {
+      "ep": 347,
+      "lepesek": 1675,
+      "jutalom": 74.75,
+      "ido_mp": 577.4
+    },
+    {
+      "ep": 348,
+      "lepesek": 1254,
+      "jutalom": 48.54,
+      "ido_mp": 578.3
+    },
+    {
+      "ep": 349,
+      "lepesek": 898,
+      "jutalom": 18.98,
+      "ido_mp": 579.8
+    },
+    {
+      "ep": 350,
+      "lepesek": 1224,
+      "jutalom": 44.24,
+      "ido_mp": 580.7
+    },
+    {
+      "ep": 351,
+      "lepesek": 1320,
+      "jutalom": 51.2,
+      "ido_mp": 582.6
+    },
+    {
+      "ep": 352,
+      "lepesek": 2453,
+      "jutalom": 132.53,
+      "ido_mp": 585.3
+    },
+    {
+      "ep": 353,
+      "lepesek": 2696,
+      "jutalom": 150.96,
+      "ido_mp": 588.2
+    },
+    {
+      "ep": 354,
+      "lepesek": 1190,
+      "jutalom": 39.9,
+      "ido_mp": 590.1
+    },
+    {
+      "ep": 355,
+      "lepesek": 1543,
+      "jutalom": 69.43,
+      "ido_mp": 592.2
+    },
+    {
+      "ep": 356,
+      "lepesek": 1909,
+      "jutalom": 97.09,
+      "ido_mp": 594.7
+    },
+    {
+      "ep": 357,
+      "lepesek": 1547,
+      "jutalom": 61.47,
+      "ido_mp": 595.8
+    },
+    {
+      "ep": 358,
+      "lepesek": 1934,
+      "jutalom": 97.34,
+      "ido_mp": 598.1
+    },
+    {
+      "ep": 359,
+      "lepesek": 2083,
+      "jutalom": 100.83,
+      "ido_mp": 600.5
+    },
+    {
+      "ep": 360,
+      "lepesek": 1124,
+      "jutalom": 35.24,
+      "ido_mp": 602.3
+    },
+    {
+      "ep": 361,
+      "lepesek": 843,
+      "jutalom": 16.43,
+      "ido_mp": 602.9
+    },
+    {
+      "ep": 362,
+      "lepesek": 1604,
+      "jutalom": 76.04,
+      "ido_mp": 604.9
+    },
+    {
+      "ep": 363,
+      "lepesek": 1002,
+      "jutalom": 30.02,
+      "ido_mp": 606.6
+    },
+    {
+      "ep": 364,
+      "lepesek": 1230,
+      "jutalom": 42.3,
+      "ido_mp": 607.5
+    },
+    {
+      "ep": 365,
+      "lepesek": 1829,
+      "jutalom": 78.29,
+      "ido_mp": 609.7
+    },
+    {
+      "ep": 366,
+      "lepesek": 1473,
+      "jutalom": 64.73,
+      "ido_mp": 611.7
+    },
+    {
+      "ep": 367,
+      "lepesek": 1079,
+      "jutalom": 34.79,
+      "ido_mp": 612.5
+    },
+    {
+      "ep": 368,
+      "lepesek": 1120,
+      "jutalom": 37.2,
+      "ido_mp": 614.3
+    },
+    {
+      "ep": 369,
+      "lepesek": 1190,
+      "jutalom": 45.9,
+      "ido_mp": 615.1
+    },
+    {
+      "ep": 370,
+      "lepesek": 868,
+      "jutalom": 22.68,
+      "ido_mp": 616.8
+    },
+    {
+      "ep": 371,
+      "lepesek": 1610,
+      "jutalom": 64.1,
+      "ido_mp": 619.0
+    },
+    {
+      "ep": 372,
+      "lepesek": 1589,
+      "jutalom": 63.89,
+      "ido_mp": 620.1
+    },
+    {
+      "ep": 373,
+      "lepesek": 1540,
+      "jutalom": 65.4,
+      "ido_mp": 622.1
+    },
+    {
+      "ep": 374,
+      "lepesek": 707,
+      "jutalom": 9.07,
+      "ido_mp": 623.5
+    },
+    {
+      "ep": 375,
+      "lepesek": 980,
+      "jutalom": 29.8,
+      "ido_mp": 624.2
+    }
+  ]
+}

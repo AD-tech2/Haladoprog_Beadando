@@ -9,8 +9,8 @@ clock = pygame.time.Clock()
 font_large = pygame.font.SysFont(None, 64)
 font_small = pygame.font.SysFont(None, 32)
 
-# Állapotok és változók
-state = "START"  # Lehetséges állapotok: START, PLAYING, LEVEL_UP, GAME_OVER
+
+state = "START"  
 paused = False
 hp, max_hp = 100, 100
 xp, max_xp = 0, 100
@@ -20,7 +20,7 @@ elapsed_time = 0
 pause_start_time = 0
 total_paused_time = 0
 
-# Szintlépés kártyák (Rect objektumok a kattintás érzékeléséhez)
+
 card_w, card_h = 150, 200
 cards = [
     pygame.Rect(WIDTH//2 - 250, HEIGHT//2 - 100, card_w, card_h),
@@ -37,19 +37,19 @@ def reset_game():
     state = "PLAYING"
 
 def draw_ui():
-    # Felső XP sáv (széltől szélig)
+    
     pygame.draw.rect(screen, (50, 50, 50), (10, 10, WIDTH - 20, 20))
     pygame.draw.rect(screen, (0, 150, 255), (10, 10, (WIDTH - 20) * (xp / max_xp), 20))
     xp_text = font_small.render(f"Szint: {level}  XP: {xp}/{max_xp}", True, (255, 255, 255))
     screen.blit(xp_text, (20, 12))
 
-    # HP sáv
+    
     pygame.draw.rect(screen, (255, 0, 0), (10, 40, 200, 25))
     pygame.draw.rect(screen, (0, 255, 0), (10, 40, 200 * (hp / max_hp), 25))
     hp_text = font_small.render(f"HP: {hp}/{max_hp}", True, (255, 255, 255))
     screen.blit(hp_text, (15, 42))
 
-    # Időmérő
+    
     time_text = font_small.render(f"Idő: {elapsed_time // 1000}s", True, (255, 255, 255))
     screen.blit(time_text, (WIDTH - 120, 40))
 
@@ -65,14 +65,14 @@ while running:
             if state in ("START", "GAME_OVER") and event.key == pygame.K_RETURN:
                 reset_game()
             elif state == "PLAYING":
-                # Szimuláció gombokkal
-                if event.key == pygame.K_SPACE:  # XP növelése
+                
+                if event.key == pygame.K_SPACE:  
                     xp += 35
                     if xp >= max_xp:
                         state = "LEVEL_UP"
                         paused = True
                         pause_start_time = pygame.time.get_ticks()
-                if event.key == pygame.K_h:  # HP csökkentése (sebződés)
+                if event.key == pygame.K_h:  
                     hp -= 25
                     if hp <= 0:
                         hp = 0
@@ -83,15 +83,15 @@ while running:
                 mouse_pos = pygame.mouse.get_pos()
                 for card in cards:
                     if card.collidepoint(mouse_pos):
-                        # Kártya kiválasztása, szintlépés nyugtázása
-                        xp = xp - max_xp # Felesleges XP átvitele
-                        max_xp = int(max_xp * 1.2) # Következő szint nehezebb
+                        
+                        xp = xp - max_xp 
+                        max_xp = int(max_xp * 1.2) 
                         level += 1
                         state = "PLAYING"
                         paused = False
                         total_paused_time += pygame.time.get_ticks() - pause_start_time
 
-    # Állapotgép (State Machine) renderelése és logikája
+    
     if state == "START":
         title = font_large.render("RPG Teszt - Indítás: ENTER", True, (255, 255, 255))
         screen.blit(title, (WIDTH//2 - title.get_width()//2, HEIGHT//2))
@@ -101,10 +101,10 @@ while running:
             elapsed_time = pygame.time.get_ticks() - start_ticks - total_paused_time
             
         draw_ui()
-        pygame.draw.circle(screen, (220, 20, 60), (WIDTH//2, HEIGHT//2), 20) # Karakter
+        pygame.draw.circle(screen, (220, 20, 60), (WIDTH//2, HEIGHT//2), 20) 
         
         if state == "LEVEL_UP":
-            # Sötétítő réteg (overlay)
+            
             overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
             overlay.fill((0, 0, 0, 180))
             screen.blit(overlay, (0, 0))
@@ -112,7 +112,7 @@ while running:
             lvl_text = font_large.render("Szintlépés! Válassz kártyát:", True, (255, 215, 0))
             screen.blit(lvl_text, (WIDTH//2 - lvl_text.get_width()//2, HEIGHT//2 - 200))
             
-            # Kártyák rajzolása
+            
             for i, card in enumerate(cards):
                 pygame.draw.rect(screen, (60, 60, 90), card, border_radius=10)
                 pygame.draw.rect(screen, (200, 200, 200), card, 3, border_radius=10)

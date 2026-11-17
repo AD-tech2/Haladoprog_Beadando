@@ -1,6 +1,6 @@
 import pygame
 import math
-from sprite_entitasok import Lovedek
+from sprite_entitasok import Lovedek, XpTargy
 
 
 class FegyverKezelo:
@@ -8,6 +8,7 @@ class FegyverKezelo:
         self.projektil_cooldown = 1000
         self.utolso_projektil = 0
         self.lovedekek = []
+        self.xp_targyak = []
 
         self.aoe_cooldown = 3000
         self.utolso_aoe = 0
@@ -41,7 +42,7 @@ class FegyverKezelo:
                 if hajo_poz.distance_to(e.poz) <= self.aoe_sugar:
                     ellensegek.remove(e)
                     ui.kill_count += 1
-                    ui.add_xp(30)
+                    self.xp_targyak.append(XpTargy(e.poz))
 
         for lov in self.lovedekek[:]:
             lov.mozog(dt)
@@ -52,7 +53,7 @@ class FegyverKezelo:
                     talalat = True
                     ellensegek.remove(e)
                     ui.kill_count += 1
-                    ui.add_xp(30)
+                    self.xp_targyak.append(XpTargy(e.poz))
                     break
 
             if not talalat and akadalyok:

@@ -1,6 +1,26 @@
 import pygame
 import math
 import random
+from eroforrasok import asset
+
+
+class XpTargy:
+    """A legyőzött ellenfél helyén maradó, érintéssel felvehető XP."""
+    _kep = None
+
+    def __init__(self, poz, ertek=30):
+        self.poz = pygame.math.Vector2(poz)
+        self.ertek = ertek
+        if XpTargy._kep is None:
+            XpTargy._kep = pygame.transform.smoothscale(
+                pygame.image.load(asset("xp.png")).convert_alpha(), (20, 20))
+
+    def get_rect(self):
+        return self._kep.get_rect(center=(round(self.poz.x), round(self.poz.y)))
+
+    def rajzol(self, kepernyo, cam_x, cam_y):
+        rect = self._kep.get_rect(center=(round(self.poz.x - cam_x), round(self.poz.y - cam_y)))
+        kepernyo.blit(self._kep, rect)
 
 
 class Hajo:
@@ -9,7 +29,7 @@ class Hajo:
         self.sebesseg = 180
         self.meret = 40
 
-        self.eredeti_kep = pygame.image.load("../assets/urhajo1.png").convert_alpha()
+        self.eredeti_kep = pygame.image.load(asset("urhajo1.png")).convert_alpha()
         self.eredeti_kep = pygame.transform.scale(self.eredeti_kep, (self.meret, self.meret))
 
     def mozog(self, gombok, dt):
@@ -43,7 +63,7 @@ class Ellenseg:
         self.sebesseg = 150
         self.meret = 30
 
-        self.kep = pygame.image.load("../assets/alien1.png").convert_alpha()
+        self.kep = pygame.image.load(asset("alien1.png")).convert_alpha()
         self.kep = pygame.transform.scale(self.kep, (self.meret, self.meret))
 
     def mozog(self, cel_poz, dt):
@@ -62,10 +82,10 @@ class Ellenseg:
 
 
 AKADALY_TIPUSOK = [
-    {"kep": "../assets/aszteroida.png",  "meret": 52, "forgatas": True},
-    {"kep": "../assets/aszteroida2.png", "meret": 68, "forgatas": True},
-    {"kep": "../assets/urszemetke.png",  "meret": 42, "forgatas": True},
-    {"kep": "../assets/gazfelho.png",    "meret": 80, "forgatas": False},
+    {"kep": asset("aszteroida.png"),  "meret": 52, "forgatas": True},
+    {"kep": asset("aszteroida2.png"), "meret": 68, "forgatas": True},
+    {"kep": asset("urszemetke.png"),  "meret": 42, "forgatas": True},
+    {"kep": asset("gazfelho.png"),    "meret": 80, "forgatas": False},
 ]
 
 
@@ -128,7 +148,7 @@ class Lovedek:
         self.sebesseg = sebesseg
         self.meret = 10
 
-        self.kep = pygame.image.load("../assets/laser.png").convert_alpha()
+        self.kep = pygame.image.load(asset("laser.png")).convert_alpha()
         self.kep = pygame.transform.scale(self.kep, (self.meret, self.meret))
 
     def mozog(self, dt):

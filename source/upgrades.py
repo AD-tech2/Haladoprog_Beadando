@@ -1,3 +1,6 @@
+import random
+
+
 UPGRADES = [
     {
         "id":    "max_hp",
@@ -20,7 +23,7 @@ UPGRADES = [
     {
         "id":    "tuzgyorsasag",
         "nev":   "Gépágyú",
-        "leiras": ["Lövési sebesség", "2x gyorsabb"],
+        "leiras": ["Lövési várakozás", "-200 ms (min. 150)"],
         "szin":  (220, 160, 20),
     },
     {
@@ -37,6 +40,9 @@ UPGRADES = [
     },
     {
         "id":    "dupla_loves",
+        "suly": 1,
+        "ritka": True,
+        "egyszeri": True,
         "nev":   "Kettős tűz",
         "leiras": ["Egyszerre 2", "lövedék indul"],
         "szin":  (220, 120, 20),
@@ -49,8 +55,10 @@ UPGRADES = [
     },
     {
         "id":    "xp_szorzo",
+        "suly": 1,
+        "ritka": True,
         "nev":   "XP Turbó",
-        "leiras": ["Kill XP", "+1 szorzó"],
+        "leiras": ["Felvett XP", "+1 szorzó"],
         "szin":  (80, 40, 180),
     },
     {
@@ -60,6 +68,19 @@ UPGRADES = [
         "szin":  (100, 100, 140),
     },
 ]
+
+
+def sorsol_upgradek(fegyverek, darab=3, rng=None):
+    """Súlyozott sorsolás ismétlés nélkül; gyakori súly: 5, ritka: 1."""
+    rng = rng or random
+    elerheto = [u for u in UPGRADES
+                if not (u.get("egyszeri") and getattr(fegyverek, u["id"], False))]
+    eredmeny = []
+    for _ in range(min(darab, len(elerheto))):
+        valasztott = rng.choices(elerheto, weights=[u.get("suly", 5) for u in elerheto], k=1)[0]
+        eredmeny.append(valasztott)
+        elerheto.remove(valasztott)
+    return eredmeny
 
 
 def alkalmaz_upgrade(upgrade_id, hajo, fegyverek, ui):
@@ -81,7 +102,7 @@ def alkalmaz_upgrade(upgrade_id, hajo, fegyverek, ui):
     elif upgrade_id == "loves_sebesseg":
         fegyverek.loves_sebesseg_bonus += 150
     elif upgrade_id == "xp_szorzo":
-        ui.xp_szorzo += 1
+        ui.xp_szorzo += 0.5
     elif upgrade_id == "pancel":
         ui.sebzes_csokkentas += 5
 

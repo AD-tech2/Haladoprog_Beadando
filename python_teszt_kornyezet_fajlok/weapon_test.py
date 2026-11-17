@@ -9,7 +9,7 @@ screen = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("Fegyverrendszer Teszt")
 clock = pygame.time.Clock()
 
-# Játékos és bábuk
+
 player_pos = (WIDTH // 2, HEIGHT // 2)
 dummies = []
 
@@ -21,9 +21,9 @@ def spawn_dummy():
 for _ in range(10):  
     spawn_dummy()
 
-# Fegyver paraméterek és időzítők
+
 projectiles = []
-PROJECTILE_COOLDOWN = 1000  # 1 másodperc
+PROJECTILE_COOLDOWN = 1000  
 projectile_last_fired = 0
 projectile_speed = 7
 
@@ -41,7 +41,7 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
-    #Projectile logika
+    
     if current_time - projectile_last_fired >= PROJECTILE_COOLDOWN and dummies:
         closest_dummy = min(dummies, key=lambda d: math.hypot(d.centerx - player_pos[0], d.centery - player_pos[1]))
         
@@ -56,7 +56,7 @@ while running:
         
         projectile_last_fired = current_time
 
-    #AOE logika
+    
     if current_time - aoe_last_fired >= AOE_COOLDOWN:
         aoe_active_frames = 15
         aoe_last_fired = current_time

@@ -51,8 +51,10 @@ class JatekAllapot:
         self.aktualis_upgradek = lista
 
     def add_xp(self, ertek):
+        if self.state == "GAME_OVER":
+            return
         self.xp += ertek * self.xp_szorzo
-        if self.xp >= self.max_xp:
+        if self.xp >= self.max_xp and self.state == "PLAYING":
             self.aktualis_upgradek = []
             self.state = "LEVEL_UP"
             self.paused = True
@@ -77,6 +79,9 @@ class JatekAllapot:
                     self.state = "PLAYING"
                     self.paused = False
                     self.total_paused_time += pygame.time.get_ticks() - self.pause_start_time
+                    
+                    if self.xp >= self.max_xp:
+                        self.add_xp(0)
                     return valasztott
         return None
 
@@ -86,7 +91,7 @@ class JatekAllapot:
 
     def _rajzol_hud(self, screen):
         pygame.draw.rect(screen, (50, 50, 50), (10, 10, self.width - 20, 20))
-        pygame.draw.rect(screen, (0, 150, 255), (10, 10, (self.width - 20) * (self.xp / self.max_xp), 20))
+        pygame.draw.rect(screen, (0, 150, 255), (10, 10, (self.width - 20) * min(1, self.xp / self.max_xp), 20))
         xp_text = self.font_small.render(f"Szint: {self.level}  XP: {self.xp}/{self.max_xp}", True, (255, 255, 255))
         screen.blit(xp_text, (20, 12))
 
@@ -112,6 +117,11 @@ class JatekAllapot:
 
             upgrade = self.aktualis_upgradek[i]
 
+            if upgrade.get("ritka"):
+                jelzes = "RITKA · EGYSZERI" if upgrade.get("egyszeri") else "RITKA"
+                ritka_text = self.font_tiny.render(jelzes, True, (255, 215, 0))
+                screen.blit(ritka_text, (card.centerx - ritka_text.get_width() // 2, card.bottom - 38))
+
             pygame.draw.rect(screen, (45, 45, 70), card, border_radius=12)
 
             header_rect = pygame.Rect(card.x, card.y, card.width, 55)
@@ -136,6 +146,8 @@ class JatekAllapot:
         if self.state == "START":
             title = self.font_large.render("Űrtúlélő - Indítás: ENTER", True, (255, 255, 255))
             screen.blit(title, (self.width // 2 - title.get_width() // 2, self.height // 2))
+            help_text = self.font_small.render("WASD: mozgás | F11: teljes képernyő", True, (210, 210, 230))
+            screen.blit(help_text, (self.width // 2 - help_text.get_width() // 2, self.height // 2 + 65))
 
         elif self.state in ("PLAYING", "LEVEL_UP", "GAME_OVER"):
             self._rajzol_hud(screen)

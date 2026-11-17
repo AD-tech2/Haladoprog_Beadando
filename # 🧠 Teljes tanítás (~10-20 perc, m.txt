@@ -1,0 +1,11 @@
+# 🧠 Teljes tanítás (~10-20 perc, minél több lépés, annál okosabb)
+cd source
+python ai_jatekos.py --mod tanit --lepesek 500000
+# 👁️ Tanítás láthatóan (lassabb de látod mit csinál)
+python ai_jatekos.py --mod tanit --lepesek 200000 --render
+# 🎮 AI játszik a betanult modellel
+python ai_jatekos.py --mod jatsszon
+# ☁️ Feltöltés HuggingFace Hub-ra (HF fiók és token kell)
+python ai_jatekos.py --mod hf_feltolt --repo FELHASZNALO/void-swarm-ppo --token HF_TOKEN
+# 📥 Letöltés HuggingFace Hub-ról
+python ai_jatekos.py --mod hf_letolt --repo FELHASZNALO/void-swarm-ppo

@@ -2,6 +2,16 @@ import pygame
 import math
 import random
 from eroforrasok import asset
+from functools import lru_cache
+
+
+@lru_cache(maxsize=64)
+def sprite_kep(utvonal, meret):
+    kep = pygame.image.load(utvonal).convert_alpha()
+    arany = min(meret / kep.get_width(), meret / kep.get_height())
+    celmeret = (max(1, round(kep.get_width() * arany)),
+                max(1, round(kep.get_height() * arany)))
+    return pygame.transform.smoothscale(kep, celmeret)
 
 
 class XpTargy:
@@ -12,8 +22,7 @@ class XpTargy:
         self.poz = pygame.math.Vector2(poz)
         self.ertek = ertek
         if XpTargy._kep is None:
-            XpTargy._kep = pygame.transform.smoothscale(
-                pygame.image.load(asset("xp.png")).convert_alpha(), (20, 20))
+            XpTargy._kep = sprite_kep(asset("xp.png"), 20)
 
     def get_rect(self):
         return self._kep.get_rect(center=(round(self.poz.x), round(self.poz.y)))
@@ -29,8 +38,7 @@ class Hajo:
         self.sebesseg = 180
         self.meret = 40
 
-        self.eredeti_kep = pygame.image.load(asset("urhajo1.png")).convert_alpha()
-        self.eredeti_kep = pygame.transform.scale(self.eredeti_kep, (self.meret, self.meret))
+        self.eredeti_kep = sprite_kep(asset("urhajo1.png"), self.meret)
 
     def mozog(self, gombok, dt):
         move = pygame.math.Vector2(0, 0)
@@ -52,7 +60,7 @@ class Hajo:
         dx, dy = eger_poz[0] - kepernyo_x, eger_poz[1] - kepernyo_y
         szog = math.degrees(math.atan2(-dy, dx)) - 90
 
-        forgatott_kep = pygame.transform.rotate(self.eredeti_kep, szog)
+        forgatott_kep = pygame.transform.rotozoom(self.eredeti_kep, szog, 1)
         rect = forgatott_kep.get_rect(center=(kepernyo_x, kepernyo_y))
         kepernyo.blit(forgatott_kep, rect.topleft)
 
@@ -63,8 +71,7 @@ class Ellenseg:
         self.sebesseg = 150
         self.meret = 30
 
-        self.kep = pygame.image.load(asset("alien1.png")).convert_alpha()
-        self.kep = pygame.transform.scale(self.kep, (self.meret, self.meret))
+        self.kep = sprite_kep(asset("alien1.png"), self.meret)
 
     def mozog(self, cel_poz, dt):
         irany = cel_poz - self.poz
@@ -96,8 +103,7 @@ class Akadaly:
     def _get_kep(cls, tipus):
         key = (tipus["kep"], tipus["meret"])
         if key not in cls._kepek:
-            kep = pygame.image.load(tipus["kep"]).convert_alpha()
-            kep = pygame.transform.scale(kep, (tipus["meret"], tipus["meret"]))
+            kep = sprite_kep(tipus["kep"], tipus["meret"])
             cls._kepek[key] = kep
         return cls._kepek[key]
 
@@ -129,7 +135,7 @@ class Akadaly:
         kepernyo_x = self.poz.x - cam_x
         kepernyo_y = self.poz.y - cam_y
         if self.tipus["forgatas"]:
-            forgatott = pygame.transform.rotate(self.eredeti_kep, self.forgatas_szog)
+            forgatott = pygame.transform.rotozoom(self.eredeti_kep, self.forgatas_szog, 1)
             forgatott = forgatott.copy()
             forgatott.set_alpha(int(self.alpha))
             rect = forgatott.get_rect(center=(kepernyo_x, kepernyo_y))
@@ -148,8 +154,9 @@ class Lovedek:
         self.sebesseg = sebesseg
         self.meret = 10
 
-        self.kep = pygame.image.load(asset("laser.png")).convert_alpha()
-        self.kep = pygame.transform.scale(self.kep, (self.meret, self.meret))
+        self.kep = sprite_kep(asset("laser.png"), self.meret)
+        szog = math.degrees(math.atan2(-self.irany.y, self.irany.x))
+        self.kep = pygame.transform.rotozoom(self.kep, szog, 1)
 
     def mozog(self, dt):
         self.poz += self.irany * self.sebesseg * dt

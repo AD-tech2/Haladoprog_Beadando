@@ -4,14 +4,14 @@ import random
 UPGRADES = [
     {
         "id":    "max_hp",
-        "nev":   "Max HP +30",
-        "leiras": ["Max életerő nő", "+30 HP"],
+        "nev":   "Erősebb hajótest",
+        "leiras": ["Maximális életerő: +30", "Aktuális életerő: +30"],
         "szin":  (180, 40, 40),
     },
     {
         "id":    "hp_teli",
         "nev":   "Gyógyítás",
-        "leiras": ["Teljes HP", "visszatöltés"],
+        "leiras": ["Az életerő teljes", "visszatöltése"],
         "szin":  (40, 180, 40),
     },
     {
@@ -23,19 +23,19 @@ UPGRADES = [
     {
         "id":    "tuzgyorsasag",
         "nev":   "Gépágyú",
-        "leiras": ["Lövési várakozás", "-200 ms (min. 150)"],
+        "leiras": ["Lövések közötti idő: −200 ms", "Minimum: 150 ms"],
         "szin":  (220, 160, 20),
     },
     {
         "id":    "aoe_sugar",
         "nev":   "Nagy robbanás",
-        "leiras": ["AOE hatóterület", "+40 px"],
+        "leiras": ["A robbanás sugara", "+40 px"],
         "szin":  (180, 80, 220),
     },
     {
         "id":    "aoe_cooldown",
-        "nev":   "Gyors AOE",
-        "leiras": ["Robbanás cooldown", "-1 másodperc"],
+        "nev":   "Gyors robbanás",
+        "leiras": ["Robbanások közötti idő: −1 s", "Minimum: 0,5 s"],
         "szin":  (100, 60, 200),
     },
     {
@@ -50,21 +50,21 @@ UPGRADES = [
     {
         "id":    "loves_sebesseg",
         "nev":   "Hiperlövedék",
-        "leiras": ["Lövedék sebesség", "+150 px/s"],
+        "leiras": ["Lövedéksebesség", "+150 px/s"],
         "szin":  (220, 220, 40),
     },
     {
         "id":    "xp_szorzo",
         "suly": 1,
         "ritka": True,
-        "nev":   "XP Turbó",
-        "leiras": ["Felvett XP", "+1 szorzó"],
+        "nev":   "XP-turbó",
+        "leiras": ["A felvett XP szorzója", "+1 szintenként"],
         "szin":  (80, 40, 180),
     },
     {
         "id":    "pancel",
         "nev":   "Páncélzat",
-        "leiras": ["Sebzés csökken", "-5 HP/ütés"],
+        "leiras": ["Elszenvedett sebzés: −5", "Minimum: 1 találatonként"],
         "szin":  (100, 100, 140),
     },
 ]
@@ -92,7 +92,7 @@ def alkalmaz_upgrade(upgrade_id, hajo, fegyverek, ui):
     elif upgrade_id == "sebesseg":
         hajo.sebesseg += 50
     elif upgrade_id == "tuzgyorsasag":
-        fegyverek.projektil_cooldown = max(150, fegyverek.projektil_cooldown - 200)
+        fegyverek.projektil_cooldown = max(150, fegyverek.projektil_cooldown - 100)
     elif upgrade_id == "aoe_sugar":
         fegyverek.aoe_sugar += 40
     elif upgrade_id == "aoe_cooldown":

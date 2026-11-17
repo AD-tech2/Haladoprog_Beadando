@@ -1,11 +1,16 @@
 # Void Swarm – Játékdokumentáció
 
-> *Egy 2D top-down space shooter Pygame-mel, ahol az egyetlen céled: minél tovább életben maradni az állandóan szaporodó alien hordával szemben.*
+A Void Swarm Pythonban, Pygame használatával készült, felülnézetes túlélőjáték.
+A játékos egy űrhajót irányít; a fegyverek automatikusan működnek.
+A cél a túlélés, az ellenfelek legyőzése, az XP összegyűjtése és a hajó fejlesztése.
 
----
+## Indítás és irányítás
 
-## Tartalomjegyzék
+A projekt gyökérmappájából: `python source/main.py`.
+A futtatáshoz Python és Pygame szükséges. Az ellenőrzések Python 3.14.5 és
+pygame-ce 2.5.8 használatával futottak.
 
+<<<<<<< HEAD
 1. [Projektáttekintés](#1-projektáttekintés)
 2. [Fájlstruktúra és modulkapcsolatok](#2-fájlstruktúra-és-modulkapcsolatok)
 3. [Játékállapot-gép (State Machine)](#3-játékállapot-gép-state-machine)
@@ -40,11 +45,23 @@
 | Mesterséges Intelligencia | Megerősítéses tanulás (PPO), HuggingFace integráció, egygombos AI indítás |
 | Felbontás | 800 × 600 px (SCALED ablak / Fullscreen) |
 | Célzott FPS | 60 |
+=======
+| Billentyű vagy eszköz | Művelet |
+|---|---|
+| Enter | Játék indítása vagy új játék vereség után |
+| WASD | Mozgás |
+| Egér | A hajó elforgatása; a lövés automatikusan a legközelebbi ellenfelet célozza |
+| Bal egérgomb | Fejlesztés kiválasztása szintlépéskor |
+| F11 | Váltás teljes képernyős és ablakos megjelenítés között |
+| Esc | Kilépés a játékból bármelyik állapotban |
+>>>>>>> abca785f769b3a325ca82a9b7653afeae1b34514
 
----
+A játék felbontása 1920 × 1080 képpont, célzott képfrissítése 60 FPS.
+A Pygame SCALED megjelenítése a fizikai ablak méretéhez igazítja a képet és az egérkoordinátákat.
 
-## 2. Fájlstruktúra és modulkapcsolatok
+## A program felépítése
 
+<<<<<<< HEAD
 ```
 Haladoprog_Beadando/
 ├── source/
@@ -118,11 +135,28 @@ stateDiagram-v2
 | `PLAYING` | Valós idejű játék: HUD (HP, XP, Idő, Kill), interaktív `[ 🤖 AI átvétel / AI: BE ]` kapcsoló gombbal |
 | `LEVEL_UP` | Játékidő szünetel: 3 fejlesztési kártya jelenik meg. Ember kattinthat, vagy AI módban az AI automatikusan választ |
 | `GAME_OVER` | Játék vége összegzés: Újraindítás gombok (Emberi és AI indítás külön) |
+=======
+| Fájl | Feladat |
+|---|---|
+| `source/main.py` | Inicializálás, eseménykezelés, főciklus és megjelenítés |
+| `source/sprite_entitasok.py` | Hajó, ellenfél, lövedék, akadály és felvehető XP |
+| `source/fegyver_motor.py` | Automatikus fegyverek, találatok, XP-tárgyak létrehozása |
+| `source/ui_motor.py` | Játékállapot, életerő, XP, szintlépés és kezelőfelület |
+| `source/upgrades.py` | Fejlesztések, súlyozott sorsolás és hatások alkalmazása |
+| `source/eroforrasok.py` | Az assetek munkakönyvtártól független elérése |
+| `source/entitasok.py` | Korábbi, téglalapokkal megjelenített változat; a főprogram nem használja |
+| `python_teszt_kornyezet_fajlok/` | Korábbi, külön futtatható interaktív prototípusok |
+| `tests/test_jatekmenet.py` | Automatikus ellenőrzések |
+>>>>>>> abca785f769b3a325ca82a9b7653afeae1b34514
 
----
+## Játékállapotok
 
-## 4. Game Loop folyamat
+- `START`: kezdőképernyő, indítás az Enter billentyűvel.
+- `PLAYING`: aktív játékmenet.
+- `LEVEL_UP`: a játékmenet szünetel, három fejlesztés közül lehet választani.
+- `GAME_OVER`: a hajó életereje elfogyott; az Enter új menetet indít.
 
+<<<<<<< HEAD
 ```mermaid
 flowchart TD
     A["clock.tick(60)\ndt kiszámítása"] --> B["Eseménykezelés\n(Billentyűzet + Egérkattintások)"]
@@ -148,13 +182,36 @@ flowchart TD
     M --> N["pygame.display.flip()"]
     N --> A
 ```
+=======
+Az Esc minden állapotban bezárja a játékot. Az F11 minden állapotban használható.
+Új menetben a hajó, a fegyverek, az ellenfelek, az akadályok és a földön maradt XP is alaphelyzetbe kerül.
 
----
+## Mozgás, kamera és megjelenítés
 
-## 5. Modulok részletes leírása
+A mozgás másodpercben mért időlépéssel (`dt`) számol. Az átlós mozgás irányvektora
+normalizált, ezért nem gyorsabb az egyenes mozgásnál. A hajó kezdősebessége
+180 képpont/s, az ellenfeleké 150 képpont/s.
 
-### 5.1 `main.py`
+A kamera a hajó közepét követi. A világkoordinátákból a kamera eltolásának
+kivonásával keletkeznek a képernyő-koordináták. A háttér az eredeti méretében
+csempéződik. A sprite-ok simított, képaránytartó átméretezéssel jelennek meg;
+a hajó és a forgó akadályok szűrt forgatást használnak. A lövedék képe a haladási irányba fordul.
 
+## Ellenfelek és akadályok
+>>>>>>> abca785f769b3a325ca82a9b7653afeae1b34514
+
+Új ellenfél 500 ms-onként jelenik meg a képernyőn kívül, véletlenszerű oldalon,
+és a hajó felé mozog. Ütközéskor eltűnik, és alaphelyzetben 15 sebzést okoz.
+Ez az ütközés nem számít fegyveres győzelemnek, ezért nem ad XP-t.
+Az ellenfelek mozgása előre megírt szabályt követ, nem gépi tanulás eredménye.
+
+Akadály 4 másodpercenként jelenik meg. Legalább tíz meglévő akadálynál a legrégebbi
+halványulni kezd, majd eltűnik. Az akadályok eltérítik a hajót és az ellenfeleket,
+és megállítják a lövedékeket.
+
+## Fegyverek és XP
+
+<<<<<<< HEAD
 A központi belépési pont. Összekapcsolja a játékos bemeneteket, az AI döntéseket, a fizikai ütközéseket és a megjelenítést.
 
 - **Kétirányú játékos mód:** A játékos a menüben lévő gombbal vagy az `A` billentyűvel bármikor indíthatja az AI-t, illetve játék közben a felső sávban lévő gombbal bármelyik pillanatban átadhatja az irányítást a mesterséges intelligenciának (és vissza).
@@ -271,3 +328,54 @@ Az összes grafikai elem az `assets/` könyvtárban található:
 | `aszteroida2.png` | PNG (Alpha) | Nagy forgó aszteroida |
 | `urszemetke.png` | PNG (Alpha) | Forgó űrszemét roncs |
 | `gazfelho.png` | PNG (Alpha) | Zöldes űrgáz ködfelhő |
+=======
+A lövedékfegyver alaphelyzetben 1000 ms-onként lő a legközelebbi ellenfél felé.
+A lövedék kezdősebessége 600 képpont/s. Találatkor, akadálynak ütközéskor vagy
+a hajótól 1000 képpontnál távolabb kerülve eltűnik.
+
+A területi robbanás alaphelyzetben 3 másodpercenként aktiválódik, és a hajó
+120 képpontos környezetében lévő ellenfeleket pusztítja el. A vizuális jelzés
+15 rajzolási képkockán át látható. A fegyverek időzítése a szintlépési szünetet nem számítja bele.
+
+Minden fegyverrel legyőzött ellenfél helyén egy 30 alapértékű XP-tárgy marad,
+az `assets/xp.png` képével. XP csak a tárgy érintésével szerezhető.
+A felvétel pillanatában érvényes XP-szorzó módosítja a kapott mennyiséget.
+
+A kezdő XP-határ 100. Szintlépéskor a felhasznált XP levonódik, a maradék megmarad,
+a következő határ pedig az előző 1,2-szeresének egész része. Ha a maradék újabb
+szintlépéshez is elegendő, újabb fejlesztésválasztás következik.
+A szintlépés önmagában nem gyógyít.
+
+## Fejlesztések
+
+| Fejlesztés | Hatás |
+|---|---|
+| Erősebb hajótest | Maximális és aktuális életerő +30 |
+| Gyógyítás | Aktuális életerő feltöltése a maximumra |
+| Turbóhajtómű | Mozgássebesség +50 képpont/s |
+| Gépágyú | Lövések közötti idő −200 ms, minimum 150 ms |
+| Nagy robbanás | Robbanási sugár +40 képpont |
+| Gyors robbanás | Robbanások közötti idő −1 s, minimum 0,5 s |
+| Kettős tűz | Két párhuzamos lövedék; ritka, menetenként egyszer szerezhető meg |
+| Hiperlövedék | Lövedéksebesség +150 képpont/s |
+| XP-turbó | XP-szorzó +1; ritka, többször is megszerezhető |
+| Páncélzat | Találatonkénti sebzés −5, minimum 1 |
+
+A sorsolás három különböző fejlesztést ajánl fel. A gyakori fejlesztések súlya 5,
+a ritkáké 1. Ezek relatív súlyok, nem rögzített megjelenési százalékok.
+A már megszerzett kettős lövés kikerül a kínálatból az adott menet végéig.
+
+## Assetek
+
+Az `assets/` mappa tartalmazza a hátteret (`hatter.jpg`), a hajót (`urhajo1.png`),
+az ellenfelet (`alien1.png`), a lövedéket (`laser.png`), az XP-t (`xp.png`), valamint
+az akadályok képeit (`aszteroida.png`, `aszteroida2.png`, `urszemetke.png`, `gazfelho.png`).
+A simított megjelenítés az eredeti fájlok részletességét nem növeli.
+
+## Ellenőrzés
+
+Az automatikus tesztek futtatása: `python -m unittest discover -s tests -v`.
+A tesztek az XP keletkezését és felvételét, az XP-szorzót, az egyszeri fejlesztést,
+a sorsolási súlyokat, a többszörös szintlépést és a halál állapotát ellenőrzik.
+A tényleges teljes képernyős megjelenést a használt kijelzőn is érdemes ellenőrizni.
+>>>>>>> abca785f769b3a325ca82a9b7653afeae1b34514

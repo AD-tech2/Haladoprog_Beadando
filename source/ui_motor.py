@@ -120,6 +120,11 @@ class JatekAllapot:
 
             upgrade = self.aktualis_upgradek[i]
 
+            if upgrade.get("ritka"):
+                jelzes = "RITKA · EGYSZERI" if upgrade.get("egyszeri") else "RITKA"
+                ritka_text = self.font_tiny.render(jelzes, True, (255, 215, 0))
+                screen.blit(ritka_text, (card.centerx - ritka_text.get_width() // 2, card.bottom - 38))
+
             pygame.draw.rect(screen, (45, 45, 70), card, border_radius=12)
 
             if upgrade.get("ritka"):

@@ -102,7 +102,7 @@ def alkalmaz_upgrade(upgrade_id, hajo, fegyverek, ui):
     elif upgrade_id == "loves_sebesseg":
         fegyverek.loves_sebesseg_bonus += 150
     elif upgrade_id == "xp_szorzo":
-        ui.xp_szorzo += 1
+        ui.xp_szorzo += 0.5
     elif upgrade_id == "pancel":
         ui.sebzes_csokkentas += 5
 

@@ -16,16 +16,22 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sprite_entitasok import Hajo, Ellenseg, Akadaly
 from fegyver_motor import FegyverKezelo
 from upgrades import sorsol_upgradek, alkalmaz_upgrade
+from jatek_beallitasok import JATEK_MERET, JATEKIDO_MP, SZIMULACIO_FPS
 
 FORRAS_MAPPA   = Path(__file__).resolve().parent
-NAPLO_FAJL     = str(FORRAS_MAPPA / "tanitas_naplo.json")
-MODEL_FAJL     = str(FORRAS_MAPPA / "void_swarm_ppo")
+NAPLO_FAJL     = str(FORRAS_MAPPA / "tanitas_naplo_xp.json")
+MODEL_FAJL     = str(FORRAS_MAPPA / "void_swarm_ppo_xp")
+REGI_MODEL_FAJL = str(FORRAS_MAPPA / "void_swarm_ppo")
 HF_REPO_ID     = "felhasznalo/void-swarm-ppo"
 N_ELLENSEG_OBS = 6
 MAX_DIST        = 1200.0
-SIM_W, SIM_H   = 800, 600
-MS_PER_STEP    = 1000.0 / 60.0
-MAX_LEPESEK_EP = 18000
+SIM_W, SIM_H   = JATEK_MERET
+MS_PER_STEP    = 1000.0 / SZIMULACIO_FPS
+MAX_LEPESEK_EP = JATEKIDO_MP * SZIMULACIO_FPS
+REGI_OBS_MERET = 1 + N_ELLENSEG_OBS * 3 + 2
+XP_LATOTAV     = 600.0
+XP_JUTALOM     = 4.0
+XP_KOZELEDES   = 0.04
 
 
 AKCIO_VEKTOROK = {
@@ -33,6 +39,32 @@ AKCIO_VEKTOROK = {
     3: (-1,  0), 4: ( 1,  0), 5: (-1, -1),
     6: ( 1, -1), 7: (-1,  1), 8: ( 1,  1),
 }
+
+
+def legkozelebbi_xp(poz, targyak):
+    targy = min(targyak, key=lambda xp: poz.distance_squared_to(xp.poz), default=None)
+    if targy is None or poz.distance_squared_to(targy.poz) > XP_LATOTAV ** 2:
+        return None
+    return targy
+
+
+def megfigyeles(hajo, ellensegek, fegyverek, allapot, ido_ms, xp_adatok=True):
+    v = np.zeros(REGI_OBS_MERET + (3 if xp_adatok else 0), dtype=np.float32)
+    v[0] = allapot.hp / max(1, allapot.max_hp)
+    kozeliek = sorted(ellensegek, key=lambda e: hajo.poz.distance_squared_to(e.poz))
+    for i, ellenseg in enumerate(kozeliek[:N_ELLENSEG_OBS]):
+        rel = (ellenseg.poz - hajo.poz) / MAX_DIST
+        kezdet = 1 + i * 3
+        v[kezdet:kezdet + 3] = (rel.x, rel.y, rel.length())
+
+    v[REGI_OBS_MERET - 2] = (ido_ms - fegyverek.utolso_aoe) / fegyverek.aoe_cooldown
+    v[REGI_OBS_MERET - 1] = (ido_ms - fegyverek.utolso_projektil) / fegyverek.projektil_cooldown
+    if xp_adatok:
+        xp = legkozelebbi_xp(hajo.poz, fegyverek.xp_targyak)
+        if xp is not None:
+            rel = (xp.poz - hajo.poz) / XP_LATOTAV
+            v[-3:] = (rel.x, rel.y, 1)
+    return np.clip(v, -1, 1, out=v)
 
 
 class GameSim:
@@ -66,7 +98,7 @@ class GameSim:
 
 class VoidSwarmEnv(gym.Env):
     metadata  = {"render_modes": ["human"]}
-    _OBS_SIZE = 1 + N_ELLENSEG_OBS * 3 + 2
+    _OBS_SIZE = REGI_OBS_MERET + 3
 
     def __init__(self, render_mode=None):
         super().__init__()
@@ -86,6 +118,7 @@ class VoidSwarmEnv(gym.Env):
         self.step_szam  = 0
         self._prev_hp    = 100
         self._prev_kills = 0
+        self.felvett_xp_targyak = 0
         self._screen    = None
         self._clock     = None
         self._font      = None
@@ -119,12 +152,16 @@ class VoidSwarmEnv(gym.Env):
         self.step_szam   = 0
         self._prev_hp    = self.sim.hp
         self._prev_kills = 0
+        self.felvett_xp_targyak = 0
         return self._obs(), {}
 
     def step(self, action):
         self.sim_time  += MS_PER_STEP
         self.step_szam += 1
         dt = MS_PER_STEP / 1000.0
+        cel_xp = legkozelebbi_xp(self.hajo.poz, self.fegyverek.xp_targyak)
+        if cel_xp is not None:
+            xp_tav_elotte = self.hajo.poz.distance_to(cel_xp.poz)
 
         mx, my = AKCIO_VEKTOROK[int(action)]
         mozgas = pygame.math.Vector2(mx, my)
@@ -162,7 +199,12 @@ class VoidSwarmEnv(gym.Env):
                 if irany.length() > 0:
                     self.hajo.poz += irany.normalize() * 200 * dt
 
+        felvett_targyak = 0
+        xp_jutalom = 0.0
         if not self.sim.done:
+            if cel_xp is not None:
+                xp_tav_utana = min(XP_LATOTAV, self.hajo.poz.distance_to(cel_xp.poz))
+                xp_jutalom = (xp_tav_elotte - xp_tav_utana) * XP_KOZELEDES
             self.fegyverek.frissit(
                 int(self.sim_time), dt, self.hajo.poz,
                 self.ellensegek, self.sim, self.akadalyok,
@@ -170,6 +212,7 @@ class VoidSwarmEnv(gym.Env):
             for xp in self.fegyverek.xp_targyak[:]:
                 if self.hajo.get_rect().colliderect(xp.get_rect()):
                     self.fegyverek.xp_targyak.remove(xp)
+                    felvett_targyak += 1
                     self.sim.add_xp(xp.ertek)
                     while prev_level < self.sim.level:
                         valasztott = sorsol_upgradek(self.fegyverek, rng=self._rng)[0]
@@ -178,7 +221,9 @@ class VoidSwarmEnv(gym.Env):
 
         hp_vesztes   = self._prev_hp - self.sim.hp
         kills_delta  = self.sim.kill_count - self._prev_kills
-        jutalom      = 0.01 + kills_delta * 2.0 - hp_vesztes * 0.1
+        self.felvett_xp_targyak += felvett_targyak
+        jutalom = 0.01 + kills_delta * 2.0 - hp_vesztes * 0.1
+        jutalom += felvett_targyak * XP_JUTALOM + xp_jutalom
         if self.sim.done:
             jutalom -= 10.0
 
@@ -189,29 +234,14 @@ class VoidSwarmEnv(gym.Env):
         truncated  = self.step_szam >= MAX_LEPESEK_EP
         if self.render_mode == "human":
             self.render()
-        return self._obs(), jutalom, terminated, truncated, {}
+        return self._obs(), jutalom, terminated, truncated, {
+            "felvett_xp_targyak": self.felvett_xp_targyak,
+        }
 
     def _obs(self):
-        v = np.zeros(self._OBS_SIZE, dtype=np.float32)
-        v[0] = self.sim.hp / self.sim.max_hp
-
-        sorted_e = sorted(
-            self.ellensegek,
-            key=lambda e: self.hajo.poz.distance_to(e.poz),
-        )[:N_ELLENSEG_OBS]
-
-        for i, e in enumerate(sorted_e):
-            rel  = e.poz - self.hajo.poz
-            dist = self.hajo.poz.distance_to(e.poz)
-            v[1 + i * 3] = float(np.clip(rel.x / MAX_DIST, -1.0,  1.0))
-            v[2 + i * 3] = float(np.clip(rel.y / MAX_DIST, -1.0,  1.0))
-            v[3 + i * 3] = float(np.clip(dist  / MAX_DIST,  0.0,  1.0))
-
-        aoe_elapsed  = self.sim_time - self.fegyverek.utolso_aoe
-        proj_elapsed = self.sim_time - self.fegyverek.utolso_projektil
-        v[-2] = float(np.clip(aoe_elapsed  / self.fegyverek.aoe_cooldown,       0.0, 1.0))
-        v[-1] = float(np.clip(proj_elapsed / self.fegyverek.projektil_cooldown, 0.0, 1.0))
-        return v
+        return megfigyeles(
+            self.hajo, self.ellensegek, self.fegyverek, self.sim, int(self.sim_time)
+        )
 
     def _spawn_ellenseg(self):
         cam_x = self.hajo.poz.x - SIM_W / 2
@@ -271,7 +301,7 @@ class VoidSwarmEnv(gym.Env):
             True, (255, 255, 255),
         )
         hud2 = self._font.render(
-            f"Lépés: {self.step_szam}   Ellenség: {len(self.ellensegek)}",
+            f"Idő: {self.step_szam // SZIMULACIO_FPS}/{JATEKIDO_MP} s   Felvett XP-tárgyak: {self.felvett_xp_targyak}",
             True, (180, 220, 255),
         )
         ai_cimke = self._font.render("[ AI JÁTÉKOS ]", True, (255, 215, 0))
@@ -304,6 +334,7 @@ class TanitasNaplo(BaseCallback):
                 "ep":      len(self.epizodok) + 1,
                 "lepesek": int(ep.get("l", 0)),
                 "jutalom": round(float(ep.get("r", 0.0)), 3),
+                "felvett_xp_targyak": int(infos[0]["felvett_xp_targyak"]),
                 "ido_mp":  round(time.time() - self.indulas, 1),
             })
             if len(self.epizodok) % 10 == 0:
@@ -332,11 +363,14 @@ class TanitasNaplo(BaseCallback):
             "epizod_szam":   len(self.epizodok),
             "megfigyeles_merete": VoidSwarmEnv._OBS_SIZE,
             "akcio_tere":    9,
+            "menet_idokorlat_mp": JATEKIDO_MP,
             "jutalom_struktura": {
                 "tuleles_lepesenkent": 0.01,
                 "kill":               2.0,
                 "hp_vesztes":        -0.1,
                 "halalozas":         -10.0,
+                "felvett_xp_targy":    XP_JUTALOM,
+                "xp_kozeledes_px":    XP_KOZELEDES,
             },
             "utolso_100_ep": self.epizodok[-100:],
         }
@@ -344,7 +378,7 @@ class TanitasNaplo(BaseCallback):
             json.dump(adat, f, indent=2, ensure_ascii=False)
 
 
-def tanit(lepesek=200_000, render=False):
+def tanit(lepesek=200_000, render=False, seed=None):
     env = VoidSwarmEnv(render_mode="human" if render else None)
     env = Monitor(env)
 
@@ -352,6 +386,8 @@ def tanit(lepesek=200_000, render=False):
         "MlpPolicy",
         env,
         verbose=0,
+        seed=seed,
+        device="cpu",
         learning_rate=3e-4,
         n_steps=2048,
         batch_size=64,
@@ -372,23 +408,27 @@ def tanit(lepesek=200_000, render=False):
 
 
 def jatsszon(modell_ut=MODEL_FAJL):
-    env = VoidSwarmEnv(render_mode="human")
-    zip_ut = f"{modell_ut}.zip"
-
-    if not os.path.exists(zip_ut):
-        print(f"Nem található modell: {zip_ut}  –  Először futtasd: --mod tanit")
-        env.close()
+    kezelo = AIKezelo(modell_ut)
+    if not kezelo.van_modell():
         return
 
-    modell = PPO.load(modell_ut, env=env)
+    env = VoidSwarmEnv(render_mode="human")
+    modell = kezelo.modell
     obs, _ = env.reset()
     print("AI játszik. Kilépés: ESC vagy ablak bezárása.")
 
-    while True:
-        action, _ = modell.predict(obs, deterministic=True)
-        obs, _, terminated, truncated, _ = env.step(int(action))
-        if terminated or truncated:
-            obs, _ = env.reset()
+    try:
+        while True:
+            action, _ = modell.predict(obs[:modell.observation_space.shape[0]], deterministic=True)
+            obs, _, terminated, truncated, info = env.step(int(action))
+            if terminated or truncated:
+                print(
+                    f"Menet vége: {env.step_szam / SZIMULACIO_FPS:.1f} s, "
+                    f"{info['felvett_xp_targyak']} felvett XP-tárgy."
+                )
+                break
+    finally:
+        env.close()
 
 
 def feltolt_hf(repo_id, token=None):
@@ -435,7 +475,11 @@ class AIKezelo:
             mod_ut = os.path.join(mappa, self.modell_nev)
             if not os.path.exists(f"{mod_ut}.zip") and os.path.exists(f"{self.modell_nev}.zip"):
                 mod_ut = self.modell_nev
-            self.modell = PPO.load(mod_ut, device="cpu")
+            if self.modell_nev == MODEL_FAJL and not os.path.exists(f"{mod_ut}.zip"):
+                mod_ut = REGI_MODEL_FAJL
+            self.modell = PPO.load(mod_ut, device="cpu", seed=None)
+            if self.modell.observation_space.shape not in ((REGI_OBS_MERET,), (VoidSwarmEnv._OBS_SIZE,)):
+                raise ValueError("A modell bemeneti mérete nem egyezik a játék által támogatott méretekkel.")
             self._betoltve = True
         except Exception as hiba:
             print(f"A modellt nem sikerült betölteni: {hiba}")
@@ -446,26 +490,10 @@ class AIKezelo:
         return self._betoltve and self.modell is not None
 
     def szamits_obs(self, hajo, ellensegek, fegyverek, ui):
-        v = np.zeros(VoidSwarmEnv._OBS_SIZE, dtype=np.float32)
-        v[0] = ui.hp / max(1, ui.max_hp)
-
-        sorted_e = sorted(
-            ellensegek,
-            key=lambda e: hajo.poz.distance_to(e.poz)
-        )[:N_ELLENSEG_OBS]
-
-        for i, e in enumerate(sorted_e):
-            rel = e.poz - hajo.poz
-            dist = hajo.poz.distance_to(e.poz)
-            v[1 + i * 3] = float(np.clip(rel.x / MAX_DIST, -1.0, 1.0))
-            v[2 + i * 3] = float(np.clip(rel.y / MAX_DIST, -1.0, 1.0))
-            v[3 + i * 3] = float(np.clip(dist / MAX_DIST, 0.0, 1.0))
-
-        aoe_elapsed = ui.elapsed_time - fegyverek.utolso_aoe
-        proj_elapsed = ui.elapsed_time - fegyverek.utolso_projektil
-        v[-2] = float(np.clip(aoe_elapsed / fegyverek.aoe_cooldown, 0.0, 1.0))
-        v[-1] = float(np.clip(proj_elapsed / fegyverek.projektil_cooldown, 0.0, 1.0))
-        return v
+        return megfigyeles(
+            hajo, ellensegek, fegyverek, ui, ui.elapsed_time,
+            xp_adatok=self.modell.observation_space.shape == (VoidSwarmEnv._OBS_SIZE,),
+        )
 
     def dont(self, hajo, ellensegek, fegyverek, ui, cam_x, cam_y):
         if not self.van_modell():

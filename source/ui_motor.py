@@ -1,4 +1,5 @@
 import pygame
+from jatek_beallitasok import JATEKIDO_MP
 
 
 class JatekAllapot:
@@ -114,7 +115,11 @@ class JatekAllapot:
 
     def frissit_ido(self):
         if not self.paused and self.state == "PLAYING":
-            self.elapsed_time = pygame.time.get_ticks() - self.start_ticks - self.total_paused_time
+            hatar_ms = JATEKIDO_MP * 1000
+            eltelt = pygame.time.get_ticks() - self.start_ticks - self.total_paused_time
+            self.elapsed_time = min(eltelt, hatar_ms)
+            if self.elapsed_time >= hatar_ms:
+                self.state = "GAME_OVER"
 
     def _rajzol_hud(self, screen):
         pygame.draw.rect(screen, (50, 50, 50), (10, 10, self.width - 20, 20))
@@ -145,7 +150,7 @@ class JatekAllapot:
              self.btn_hud_ai.centery - szoveg.get_height() // 2)
         )
 
-        stat_text = self.font_small.render(f"Idő: {self.elapsed_time // 1000} s | Legyőzött ellenfelek: {self.kill_count}", True, (255, 255, 255))
+        stat_text = self.font_small.render(f"Idő: {self.elapsed_time // 1000}/{JATEKIDO_MP} s | Legyőzött ellenfelek: {self.kill_count}", True, (255, 255, 255))
         screen.blit(stat_text, (self.width - stat_text.get_width() - 15, 40))
 
     def _rajzol_level_up(self, screen):
@@ -227,7 +232,10 @@ class JatekAllapot:
                 self._rajzol_level_up(screen)
 
             elif self.state == "GAME_OVER":
-                over_text = self.font_large.render("A hajó megsemmisült", True, (255, 60, 60))
+                if self.hp > 0:
+                    over_text = self.font_large.render("Túlélted a két percet!", True, (180, 245, 180))
+                else:
+                    over_text = self.font_large.render("A hajó megsemmisült", True, (255, 60, 60))
                 screen.blit(over_text, (self.width // 2 - over_text.get_width() // 2, self.height // 2 - 95))
 
                 stats_txt = self.font_small.render(

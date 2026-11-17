@@ -12,7 +12,7 @@ pygame-ce 2.5.8, Stable-Baselines3 2.9.2 és Gymnasium 1.4.0 környezetben futot
 
 | Billentyű vagy eszköz | Művelet |
 |---|---|
-| Enter | Játék indítása vagy új játék vereség után |
+| Enter | Játék indítása vagy új menet az eredményképernyőről |
 | F2 | AI-menet indítása vagy vezérlésváltás játék közben |
 | WASD | Mozgás |
 | Egér | A hajó elforgatása; a lövés automatikusan a legközelebbi ellenfelet célozza |
@@ -33,6 +33,7 @@ A Pygame SCALED megjelenítése a fizikai ablak méretéhez igazítja a képet �
 | `source/ui_motor.py` | Játékállapot, életerő, XP, szintlépés és kezelőfelület |
 | `source/upgrades.py` | Fejlesztések, súlyozott sorsolás és hatások alkalmazása |
 | `source/ai_jatekos.py` | Gymnasium-szimuláció, PPO-tanítás és a modell futtatása |
+| `source/jatek_beallitasok.py` | A játék és a szimuláció közös felbontása és időkorlátja |
 | `source/eroforrasok.py` | Az assetek munkakönyvtártól független elérése |
 | `source/entitasok.py` | Korábbi, téglalapokkal megjelenített változat; a főprogram nem használja |
 | `python_teszt_kornyezet_fajlok/` | Korábbi, külön futtatható interaktív prototípusok |
@@ -43,7 +44,9 @@ A Pygame SCALED megjelenítése a fizikai ablak méretéhez igazítja a képet �
 - `START`: kezdőképernyő, indítás az Enter billentyűvel.
 - `PLAYING`: aktív játékmenet.
 - `LEVEL_UP`: a játékmenet szünetel, három fejlesztés közül lehet választani. AI módban a program 450 ms elteltével az első kártyát választja.
-- `GAME_OVER`: a hajó életereje elfogyott; az Enter új menetet indít.
+- `GAME_OVER`: a hajó életereje elfogyott, vagy eltelt 120 másodperc aktív játékidő.
+  Ha a hajó eléri a határt, az eredményképernyő sikeres túlélést jelez.
+  Az Enter új menetet indít. A szintlépés alatti szünet nem fogyasztja a játékidőt.
 
 Az Esc minden állapotban bezárja a játékot. Az F11 minden állapotban használható.
 Új menetben a hajó, a fegyverek, az ellenfelek, az akadályok és a földön maradt XP is alaphelyzetbe kerül.
@@ -128,23 +131,45 @@ A modell megerősítéses tanulással, a Stable-Baselines3 PPO algoritmusával k
 Az adatforrás a Gymnasium-környezetben szimulált játékmenet. A megfigyelés
 az életerőarányból, a hat legközelebbi ellenfél relatív X és Y koordinátájából
 és távolságából, valamint a két fegyver időzítőjéből áll. Az értékek
-normalizált, 21 elemű vektorba kerülnek. A modell nyolc mozgásirány vagy
+normalizált vektorba kerülnek. Az XP-t gyűjtő modell további három értéket kap:
+a legközelebbi, 600 képponton belüli XP-tárgy relatív X és Y koordinátáját,
+valamint azt, hogy van-e ilyen tárgy. A modell nyolc mozgásirány vagy
 helyben maradás közül választ. A célzást és a kártyaválasztást a játékszabályok kezelik.
 
 A tanítás élő lépésenként 0,01, legyőzött ellenfelenként 2 pontot ad.
 Egy pontnyi elvesztett életerő 0,1 ponttal csökkenti a jutalmat. A gyógyulás
 ennek megfelelően növeli azt. A hajó megsemmisülése további 10 pont levonásával jár.
-Egy menet legfeljebb 18 000 lépésig, azaz 300 szimulált másodpercig tart.
+A felvett XP-tárgy 4 jutalompontot ér. A modell a megfigyelt tárgyhoz való
+közeledésért képpontonként 0,04 pontot kap, távolodáskor ugyanennyit veszít.
+Egy menet legfeljebb 7200 lépésig, azaz 120 szimulált másodpercig tart.
 
-A csomagolt modell a `source/void_swarm_ppo.zip` fájlban található.
-A `source/tanitas_naplo.json` 501 760 lépést és 375 befejezett epizódot rögzít.
+A játék az XP-t gyűjtő `source/void_swarm_ppo_xp.zip` modellt és annak 24 elemű
+bemenetét használja. A tanítási napló a `source/tanitas_naplo_xp.json` fájlban
+található. Ha az új modellfájl hiányzik, a játék a korábbi, 21 elemű bemenetű
+`source/void_swarm_ppo.zip` modellt tölti be.
 A modell a játék menüjéből vagy a `python source/ai_jatekos.py --mod jatsszon`
-paranccsal kipróbálható. A `--mod tanit` módban a tanítás a forrásmappába
-írja a modellt és a naplót, ezért új tanítás előtt érdemes megőrizni a leadott példányt.
+paranccsal kipróbálható. A külön futó bemutató egy menetet játszik le.
 
-### Külön tesztmenetek
+### Újratanítás
 
-Mindhárom vezérlés 20 menetet játszott a javított, 800 × 600 képpontos szimulációban,
+A használt PPO-modell két, egyenként 128 egységből álló rejtett réteget
+használ. A tanítóalgoritmus egy ciklusban 2048 lépésnyi tapasztalatot gyűjt.
+A 120 000 kért lépésből az utolsó teljes ciklus végére 120 832 lépés lett.
+A tanítási napló 87 befejezett menetet tartalmaz.
+
+A mentett változat tanítási beállításai megismételhetők a projekt
+gyökérmappájából a következő paranccsal:
+
+```powershell
+.\.venv\Scripts\python -c "import sys, torch; sys.path.insert(0, 'source'); torch.set_num_threads(1); from ai_jatekos import tanit; tanit(lepesek=120000, seed=42)"
+```
+
+A parancs felülírja a `void_swarm_ppo_xp.zip` modellfájlt és
+a `tanitas_naplo_xp.json` naplót.
+
+### A korábbi modell külön tesztmenetei
+
+Mindhárom vezérlés 20 menetet játszott a korábbi, 800 × 600 képpontos szimulációban,
 azonos 101–120 kezdőmagokkal. A PPO a legvalószínűbb műveletet választotta,
 a véletlen vezérlés lépésenként egyenletesen sorsolt a kilenc akcióból.
 Az összehasonlítás a mentett modellt használta.
@@ -157,5 +182,21 @@ Az összehasonlítás a mentett modellt használta.
 
 A PPO ebben a mérésben tovább élt és több ellenfelet győzött le mindkét
 viszonyítási alapnál. A tesztmenetek a szimulációban futottak. A Full HD
-játékban az ellenfelek és az akadályok más méretű látótér alapján jelennek meg.
-A betanított modell a menüből és az F2 billentyűvel is elérhető a tényleges játékban.
+játék új tanítási szimulációja a játékkal megegyező 1920 × 1080-as területet használ.
+
+### Az XP-gyűjtés ellenőrzése
+
+Az új modell 120 832 tanítási lépést tett meg, 42-es tanítási kezdőmaggal.
+Mindkét modell húsz menetet játszott a kétperces, 1920 × 1080-as
+szimulációban, azonos 201–220-as kezdőmagokkal és determinisztikus döntésekkel.
+
+| Modell | Felvett XP-tárgyak átlaga | Legalább egy tárgyat gyűjtő menetek | Átlagos túlélés | Két percet elérő menetek |
+|---|---:|---:|---:|---:|
+| Korábbi PPO | 3,80 | 18/20 | 84,78 s | 4/20 |
+| XP-t gyűjtő PPO | 27,25 | 20/20 | 28,02 s | 0/20 |
+
+Az új modell több XP-tárgyat gyűjtött, és ebben a mérésben rövidebb ideig
+maradt életben. A főprogram három megjelenítés nélküli próbamenetében is
+gyűjtött XP-t, rendre 112, 19 és 24 tárgyat. A kétperces határt külön,
+az időhatárig élő hajóval ellenőriztük emberi és AI-módban, valamint a
+szimulációban.

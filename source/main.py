@@ -6,6 +6,7 @@ from ui_motor import JatekAllapot
 from fegyver_motor import FegyverKezelo
 from upgrades import sorsol_upgradek, alkalmaz_upgrade
 from eroforrasok import asset
+from jatek_beallitasok import JATEK_MERET
 
 try:
     from ai_jatekos import AIKezelo
@@ -14,7 +15,7 @@ except ImportError as hiba:
     print(f"Az AI mód nem érhető el: {hiba}")
 
 pygame.init()
-WIDTH, HEIGHT = 1920, 1080
+WIDTH, HEIGHT = JATEK_MERET
 fullscreen = False
 screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED)
 pygame.display.set_caption("Void Swarm – F11: teljes képernyő | F2: AI mód")
@@ -129,8 +130,8 @@ while running:
                     if isinstance(valasztott, dict):
                         alkalmaz_upgrade(valasztott["id"], hajo, fegyverek, ui)
 
+    ui.frissit_ido()
     if ui.state == "PLAYING" and not ui.paused:
-        ui.frissit_ido()
         cam_offset_x = hajo.poz.x - WIDTH / 2
         cam_offset_y = hajo.poz.y - HEIGHT / 2
 

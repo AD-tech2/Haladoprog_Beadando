@@ -4,11 +4,14 @@ import sys
 from sprite_entitasok import Hajo, Ellenseg, Lovedek, Akadaly
 from ui_motor import JatekAllapot
 from fegyver_motor import FegyverKezelo
-from upgrades import UPGRADES, alkalmaz_upgrade
+from upgrades import sorsol_upgradek, alkalmaz_upgrade
+from eroforrasok import asset
 
 pygame.init()
-WIDTH, HEIGHT = 800, 600
-screen = pygame.display.set_mode((WIDTH, HEIGHT))
+WIDTH, HEIGHT = 1920, 1080
+fullscreen = False
+screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED)
+pygame.display.set_caption("Void Swarm – F11: teljes képernyő | Esc: kilépés")
 clock = pygame.time.Clock()
 
 ui = JatekAllapot(WIDTH, HEIGHT)
@@ -25,8 +28,7 @@ pygame.time.set_timer(AKADALY_SPAWN_EVENT, 4000)
 
 AKADALY_MAX = 10
 
-hatter_kep = pygame.image.load("../assets/hatter.jpg").convert()
-hatter_kep = pygame.transform.scale(hatter_kep, (WIDTH, HEIGHT))
+hatter_kep = pygame.image.load(asset("hatter.jpg")).convert()
 
 running = True
 while running:
@@ -35,6 +37,17 @@ while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
+            break
+
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            running = False
+            break
+
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
+            fullscreen = not fullscreen
+            flags = pygame.SCALED | (pygame.FULLSCREEN if fullscreen else 0)
+            screen = pygame.display.set_mode((WIDTH, HEIGHT), flags)
+            continue
 
         if ui.state in ("START", "GAME_OVER") and event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
             ui.reset()
@@ -66,8 +79,11 @@ while running:
             if valasztott:
                 alkalmaz_upgrade(valasztott["id"], hajo, fegyverek, ui)
 
+    if not running:
+        break
+
     if ui.state == "LEVEL_UP" and not ui.aktualis_upgradek:
-        ui.set_upgradek(random.sample(UPGRADES, 3))
+        ui.set_upgradek(sorsol_upgradek(fegyverek))
 
     if ui.state == "PLAYING" and not ui.paused:
         ui.frissit_ido()
@@ -79,6 +95,8 @@ while running:
             if hajo.get_rect().colliderect(e.get_rect()):
                 ui.sebzodik(15)
                 ellensegek.remove(e)
+                if ui.state == "GAME_OVER":
+                    break
                 continue
             for ak in akadalyok:
                 if e.get_rect().colliderect(ak.get_rect()):
@@ -96,14 +114,21 @@ while running:
                 if irany.length() > 0:
                     hajo.poz += irany.normalize() * 200 * dt
 
-        aktualis_ido = pygame.time.get_ticks()
-        fegyverek.frissit(aktualis_ido, dt, hajo.poz, ellensegek, ui, akadalyok)
+        if ui.state == "PLAYING":
+            
+            fegyverek.frissit(ui.elapsed_time, dt, hajo.poz, ellensegek, ui, akadalyok)
+            for xp in fegyverek.xp_targyak[:]:
+                if hajo.get_rect().colliderect(xp.get_rect()):
+                    fegyverek.xp_targyak.remove(xp)
+                    ui.add_xp(xp.ertek)
+                    if ui.state == "LEVEL_UP":
+                        break
 
     screen.fill((30, 30, 40))
 
     if ui.state in ("PLAYING", "LEVEL_UP", "GAME_OVER"):
-        cam_offset_x = hajo.poz.x - WIDTH / 2 + 20
-        cam_offset_y = hajo.poz.y - HEIGHT / 2 + 20
+        cam_offset_x = hajo.poz.x - WIDTH / 2
+        cam_offset_y = hajo.poz.y - HEIGHT / 2
 
         bg_w = hatter_kep.get_width()
         bg_h = hatter_kep.get_height()
@@ -116,6 +141,9 @@ while running:
 
         for ak in akadalyok:
             ak.rajzol(screen, cam_offset_x, cam_offset_y)
+
+        for xp in fegyverek.xp_targyak:
+            xp.rajzol(screen, cam_offset_x, cam_offset_y)
 
         for e in ellensegek:
             e.rajzol(screen, cam_offset_x, cam_offset_y)

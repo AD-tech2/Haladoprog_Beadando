@@ -27,11 +27,14 @@ class JatekAllapot:
 
         self.aktualis_upgradek = []
 
-        card_w, card_h = 170, 220
+        meretarany = min(1.5, self.height / 600)
+        card_w, card_h = round(170 * meretarany), round(220 * meretarany)
+        card_gap = round(15 * meretarany)
+        kezdo_x = (self.width - 3 * card_w - 2 * card_gap) // 2
         self.cards = [
-            pygame.Rect(self.width // 2 - 270, self.height // 2 - 110, card_w, card_h),
-            pygame.Rect(self.width // 2 - 85,  self.height // 2 - 110, card_w, card_h),
-            pygame.Rect(self.width // 2 + 100, self.height // 2 - 110, card_w, card_h),
+            pygame.Rect(kezdo_x + i * (card_w + card_gap),
+                        (self.height - card_h) // 2, card_w, card_h)
+            for i in range(3)
         ]
 
     def reset(self):
@@ -51,8 +54,10 @@ class JatekAllapot:
         self.aktualis_upgradek = lista
 
     def add_xp(self, ertek):
+        if self.state == "GAME_OVER":
+            return
         self.xp += ertek * self.xp_szorzo
-        if self.xp >= self.max_xp:
+        if self.xp >= self.max_xp and self.state == "PLAYING":
             self.aktualis_upgradek = []
             self.state = "LEVEL_UP"
             self.paused = True
@@ -77,6 +82,9 @@ class JatekAllapot:
                     self.state = "PLAYING"
                     self.paused = False
                     self.total_paused_time += pygame.time.get_ticks() - self.pause_start_time
+                    
+                    if self.xp >= self.max_xp:
+                        self.add_xp(0)
                     return valasztott
         return None
 
@@ -86,17 +94,17 @@ class JatekAllapot:
 
     def _rajzol_hud(self, screen):
         pygame.draw.rect(screen, (50, 50, 50), (10, 10, self.width - 20, 20))
-        pygame.draw.rect(screen, (0, 150, 255), (10, 10, (self.width - 20) * (self.xp / self.max_xp), 20))
+        pygame.draw.rect(screen, (0, 150, 255), (10, 10, (self.width - 20) * min(1, self.xp / self.max_xp), 20))
         xp_text = self.font_small.render(f"Szint: {self.level}  XP: {self.xp}/{self.max_xp}", True, (255, 255, 255))
         screen.blit(xp_text, (20, 12))
 
-        pygame.draw.rect(screen, (255, 0, 0), (10, 38, 200, 24))
-        pygame.draw.rect(screen, (0, 255, 0), (10, 38, 200 * (self.hp / self.max_hp), 24))
-        hp_text = self.font_small.render(f"HP: {self.hp}/{self.max_hp}", True, (255, 255, 255))
+        pygame.draw.rect(screen, (255, 0, 0), (10, 38, 280, 24))
+        pygame.draw.rect(screen, (0, 255, 0), (10, 38, 280 * (self.hp / self.max_hp), 24))
+        hp_text = self.font_small.render(f"Életerő: {self.hp}/{self.max_hp}", True, (255, 255, 255))
         screen.blit(hp_text, (15, 40))
 
-        stat_text = self.font_small.render(f"Idő: {self.elapsed_time // 1000}s | Kill: {self.kill_count}", True, (255, 255, 255))
-        screen.blit(stat_text, (self.width - 220, 40))
+        stat_text = self.font_small.render(f"Idő: {self.elapsed_time // 1000} s | Legyőzött ellenfelek: {self.kill_count}", True, (255, 255, 255))
+        screen.blit(stat_text, (self.width - stat_text.get_width() - 15, 40))
 
     def _rajzol_level_up(self, screen):
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
@@ -104,7 +112,7 @@ class JatekAllapot:
         screen.blit(overlay, (0, 0))
 
         lvl_text = self.font_large.render("Szintlépés! Válassz fejlesztést:", True, (255, 215, 0))
-        screen.blit(lvl_text, (self.width // 2 - lvl_text.get_width() // 2, self.height // 2 - 185))
+        screen.blit(lvl_text, (self.width // 2 - lvl_text.get_width() // 2, self.cards[0].top - 85))
 
         for i, card in enumerate(self.cards):
             if i >= len(self.aktualis_upgradek):
@@ -113,6 +121,11 @@ class JatekAllapot:
             upgrade = self.aktualis_upgradek[i]
 
             pygame.draw.rect(screen, (45, 45, 70), card, border_radius=12)
+
+            if upgrade.get("ritka"):
+                jelzes = "RITKA · EGYSZERI" if upgrade.get("egyszeri") else "RITKA"
+                ritka_text = self.font_tiny.render(jelzes, True, (255, 215, 0))
+                screen.blit(ritka_text, (card.centerx - ritka_text.get_width() // 2, card.bottom - 38))
 
             header_rect = pygame.Rect(card.x, card.y, card.width, 55)
             pygame.draw.rect(screen, upgrade["szin"], header_rect, border_radius=12)
@@ -134,8 +147,10 @@ class JatekAllapot:
 
     def rajzol(self, screen):
         if self.state == "START":
-            title = self.font_large.render("Űrtúlélő - Indítás: ENTER", True, (255, 255, 255))
+            title = self.font_large.render("Void Swarm – Indítás: Enter", True, (255, 255, 255))
             screen.blit(title, (self.width // 2 - title.get_width() // 2, self.height // 2))
+            help_text = self.font_small.render("WASD: mozgás | F11: teljes képernyő / ablak | Esc: kilépés", True, (210, 210, 230))
+            screen.blit(help_text, (self.width // 2 - help_text.get_width() // 2, self.height // 2 + 65))
 
         elif self.state in ("PLAYING", "LEVEL_UP", "GAME_OVER"):
             self._rajzol_hud(screen)
@@ -144,5 +159,5 @@ class JatekAllapot:
                 self._rajzol_level_up(screen)
 
             elif self.state == "GAME_OVER":
-                over_text = self.font_large.render("HAJÓ MEGSEMMISÜLT - Újra: ENTER", True, (255, 50, 50))
+                over_text = self.font_large.render("A hajó megsemmisült – Új játék: Enter", True, (255, 50, 50))
                 screen.blit(over_text, (self.width // 2 - over_text.get_width() // 2, self.height // 2 - 50))

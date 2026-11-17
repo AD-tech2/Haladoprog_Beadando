@@ -12,11 +12,7 @@ pygame.init()
 WIDTH, HEIGHT = 1920, 1080
 fullscreen = False
 screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED)
-<<<<<<< HEAD
 pygame.display.set_caption("Void Swarm – F11: teljes képernyő | A: AI mód")
-=======
-pygame.display.set_caption("Void Swarm – F11: teljes képernyő | Esc: kilépés")
->>>>>>> abca785f769b3a325ca82a9b7653afeae1b34514
 clock = pygame.time.Clock()
 
 ui = JatekAllapot(WIDTH, HEIGHT)
@@ -113,7 +109,6 @@ while running:
                     akadalyok[0].halvanyt()
                 akadalyok.append(Akadaly(ax, ay))
 
-<<<<<<< HEAD
     if ui.state == "LEVEL_UP":
         if not ui.aktualis_upgradek:
             ui.set_upgradek(sorsol_upgradek(fegyverek))
@@ -126,18 +121,6 @@ while running:
                     valasztott = ui.kattintas_kezeles(ui.cards[0].center)
                     if isinstance(valasztott, dict):
                         alkalmaz_upgrade(valasztott["id"], hajo, fegyverek, ui)
-=======
-        elif ui.state == "LEVEL_UP" and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            valasztott = ui.kattintas_kezeles(pygame.mouse.get_pos())
-            if valasztott:
-                alkalmaz_upgrade(valasztott["id"], hajo, fegyverek, ui)
-
-    if not running:
-        break
-
-    if ui.state == "LEVEL_UP" and not ui.aktualis_upgradek:
-        ui.set_upgradek(sorsol_upgradek(fegyverek))
->>>>>>> abca785f769b3a325ca82a9b7653afeae1b34514
 
     if ui.state == "PLAYING" and not ui.paused:
         ui.frissit_ido()

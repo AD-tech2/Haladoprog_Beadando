@@ -140,27 +140,33 @@ ellenőrzik.
 ## A tanított játékos
 
 A modell megerősítéses tanulással, a Stable-Baselines3 PPO algoritmusával készült.
-Az adatforrás a `VoidSwarmEnv` Gymnasium-környezetben szimulált játékmenet.
+Az adatforrás a `VoidSwarmEnv` Gymnasium-környezetben szimulált játékmenet
+(`1600 × 900`-as referencia spawn-kerettel, egyezően a főprogrammal).
 A megfigyelés az életerőarányból, a hat legközelebbi ellenfél relatív X és Y koordinátájából
 és távolságából, valamint a két fegyver időzítőjéből áll. Az értékek
 normalizált `[-1, 1]` tartományú vektorba kerülnek. Az XP-t gyűjtő modell további három értéket kap:
 a legközelebbi, 600 képponton belüli XP-tárgy relatív X és Y koordinátáját,
-valamint azt, hogy van-e ilyen tárgy (összesen 24 elem). A modell nyolc mozgásirány vagy
+valamint azt, hogy van-e ilyen tárgy (24 elem). A továbbfejlesztett környezet
+a 3 legközelebbi, 600 képponton belüli aktív akadály relatív X, Y koordinátáját és méretét is
+hozzáfűzi a vektor végéhez (összesen 33 elem), miközben az `AIKezelo` a korábbi 21 és 24 elemű
+modellekkel is kompatibilis marad. A modell nyolc mozgásirány vagy
 helyben maradás közül választ. A célzást és a kártyaválasztást a játékszabályok kezelik.
 
 A tanítás élő lépésenként 0,01, legyőzött ellenfelenként 2 pontot ad.
-Egy pontnyi elvesztett életerő 0,1 ponttal csökkenti a jutalmat.
+Egy pontnyi ténylegesen elszenvedett életerő-veszteség 0,1 ponttal csökkenti a jutalmat
+(a szintlépéses gyógyítás nem ad plusz bónuszt).
 A hajó megsemmisülése további 10 pont levonásával jár.
 A felvett XP-tárgy 4 jutalompontot ér. A modell a megfigyelt tárgyhoz való
 közeledésért képpontonként 0,04 pontot kap, távolodáskor ugyanennyit veszít.
 Egy menet legfeljebb 7200 lépésig, azaz 120 szimulált másodpercig tart.
 
 A játék az XP-t gyűjtő `source/void_swarm_ppo_xp.zip` modellt és annak 24 elemű
-bemenetét használja. A tanítási napló a `source/tanitas_naplo_xp.json` fájlban
+bemenetét használja (újratanításkor már 33 elemű, akadályfigyelő modell készül).
+A tanítási napló a `source/tanitas_naplo_xp.json` fájlban
 található. Ha az új modellfájl hiányzik, a játék a korábbi, 21 elemű bemenetű
 `source/void_swarm_ppo.zip` modellt tölti be.
-A modell a játék menüjéből vagy a `python source/ai_jatekos.py --mod jatsszon`
-paranccsal kipróbálható.
+A modell a játék menüjéből vagy a `python source/ai_jatekos.py` (`--mod jatsszon`)
+paranccsal kipróbálható; a részletes tanítási lépéseket az [AI tanítási útmutató](ai_tanitas_utmutato.md) írja le.
 
 ### Tanítási beállítások és napló
 

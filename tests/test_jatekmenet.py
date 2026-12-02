@@ -2,20 +2,34 @@
 import os
 import random
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "source"))
 
 import pygame
-from ai_jatekos import AIKezelo
+from ai_jatekos import (
+    AIKezelo,
+    HF_REPO_ID,
+    REGI_OBS_MERET,
+    SIM_H,
+    SIM_W,
+    TanitasNaplo,
+    VoidSwarmEnv,
+    XP_JUTALOM,
+    XP_OBS_MERET,
+    _ervenyes_hf_repo,
+    megfigyeles,
+)
 from fegyver_motor import FegyverKezelo
-from jatek_beallitasok import MIN_ABLAK_MERET, kamera_eltolas, kezdo_ablak_meret, vilag_zoom
-from sprite_entitasok import Ellenseg, Hajo, Lovedek
+from jatek_beallitasok import MIN_ABLAK_MERET, REFERENCIA_MERET, kamera_eltolas, kezdo_ablak_meret, vilag_zoom
+from sprite_entitasok import Akadaly, Ellenseg, Hajo, Lovedek, XpTargy
 from ui_motor import JatekAllapot
-from upgrades import alkalmaz_upgrade, sorsol_upgradek
+from upgrades import UPGRADES, alkalmaz_upgrade, sorsol_upgradek
 
 
 class JatekmenetTeszt(unittest.TestCase):
@@ -166,6 +180,97 @@ class JatekmenetTeszt(unittest.TestCase):
 
         _, _, cel_ures = ai.dont(hajo, [], self.fegyver, self.ui, -400, -300, zoom=0.5)
         self.assertEqual(len(cel_ures), 2)
+
+        mx_ak, my_ak, _ = ai.dont(
+            hajo, ellenfelek, self.fegyver, self.ui, -800, -450, zoom=1.0,
+            akadalyok=[Akadaly(80, 0)],
+        )
+        self.assertIn(mx_ak, (-1, 0, 1))
+        self.assertIn(my_ak, (-1, 0, 1))
+
+    def test_megfigyeles_akadalyok_es_kompatibilitas(self):
+        hajo = Hajo()
+        ak_kozel = Akadaly(120, 0)
+        ak_kozel.meret = 60
+        ak_tavol = Akadaly(900, 0)
+        ak_halott = Akadaly(50, 0)
+        ak_halott.alpha = 0
+        self.fegyver.xp_targyak.append(XpTargy((150, -60)))
+
+        obs_21 = megfigyeles(hajo, [], self.fegyver, self.ui, 0, xp_adatok=False, akadaly_adatok=False)
+        obs_24 = megfigyeles(hajo, [], self.fegyver, self.ui, 0, xp_adatok=True, akadaly_adatok=False)
+        obs_33 = megfigyeles(
+            hajo, [], self.fegyver, self.ui, 0,
+            xp_adatok=True, akadalyok=[ak_kozel, ak_tavol, ak_halott], akadaly_adatok=True,
+        )
+
+        self.assertEqual(obs_21.shape, (REGI_OBS_MERET,))
+        self.assertEqual(obs_24.shape, (XP_OBS_MERET,))
+        self.assertEqual(obs_33.shape, (VoidSwarmEnv._OBS_SIZE,))
+        self.assertEqual(obs_33[:REGI_OBS_MERET].tolist(), obs_21.tolist())
+        self.assertEqual(obs_33[:XP_OBS_MERET].tolist(), obs_24.tolist())
+        self.assertAlmostEqual(float(obs_33[XP_OBS_MERET]), 120 / 600, places=5)
+        self.assertAlmostEqual(float(obs_33[XP_OBS_MERET + 2]), 0.6, places=5)
+        self.assertEqual(obs_33[XP_OBS_MERET + 3:].tolist(), [0.0] * 6)
+
+    def test_ai_kezelo_hianyzo_modell_es_hf_ellenorzes(self):
+        hianyzo = AIKezelo("nem_letezo_modell_xyz")
+        self.assertFalse(hianyzo.van_modell())
+        obs = hianyzo.szamits_obs(Hajo(), [], self.fegyver, self.ui, akadalyok=[Akadaly(10, 10)])
+        self.assertEqual(obs.shape, (VoidSwarmEnv._OBS_SIZE,))
+        self.assertTrue(all(x == 0.0 for x in obs))
+
+        self.assertFalse(_ervenyes_hf_repo(None))
+        self.assertFalse(_ervenyes_hf_repo(HF_REPO_ID))
+        self.assertFalse(_ervenyes_hf_repo("hibas_nev"))
+        self.assertTrue(_ervenyes_hf_repo("pelda/void-swarm-ppo"))
+
+    def test_szimulacio_gyogyulas_xp_szunet_es_naplo(self):
+        self.assertEqual((SIM_W, SIM_H), REFERENCIA_MERET)
+        env = VoidSwarmEnv(render_mode=None)
+        try:
+            env.reset(seed=7)
+            env.sim.hp = 50
+            env.sim.xp = 90
+            env.fegyverek.utolso_aoe = 10000
+            env.fegyverek.xp_targyak = [XpTargy((0, 0), 30), XpTargy((0, 0), 30)]
+
+            hp_teli = next(u for u in UPGRADES if u["id"] == "hp_teli")
+            with patch("ai_jatekos.sorsol_upgradek", return_value=[hp_teli]):
+                _, jutalom, term, trunc, info = env.step(0)
+
+            self.assertFalse(term)
+            self.assertFalse(trunc)
+            self.assertEqual(env.sim.level, 2)
+            self.assertEqual(env.sim.hp, 100)
+            self.assertEqual(len(env.fegyverek.xp_targyak), 1)
+            self.assertEqual(info["felvett_xp_targyak"], 1)
+            self.assertAlmostEqual(jutalom, 0.01 + XP_JUTALOM, places=4)
+        finally:
+            env.close()
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            naplo = TanitasNaplo(naplo_ut=str(Path(tmpdir) / "naplo.json"), mentesi_gyak=999999)
+            naplo.n_calls = 1
+            naplo.locals = {
+                "infos": [
+                    {"episode": {"l": 100, "r": 12.5}, "felvett_xp_targyak": 3},
+                    {"episode": {"l": 200, "r": 25.0}, "felvett_xp_targyak": 7},
+                ]
+            }
+            naplo._on_step()
+            self.assertEqual(len(naplo.epizodok), 2)
+            self.assertEqual(naplo.epizodok[1]["felvett_xp_targyak"], 7)
+
+    def test_ai_human_render_hatterrel(self):
+        env = VoidSwarmEnv(render_mode="human")
+        try:
+            env.reset(seed=1)
+            env.step(1)
+            env.render()
+        finally:
+            env.close()
+            pygame.display.set_mode((800, 600))
 
 
 if __name__ == "__main__":

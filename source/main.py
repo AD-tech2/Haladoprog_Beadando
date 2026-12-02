@@ -156,7 +156,7 @@ def main():
 
             if ui.ai_mod and ui.ai_elerheto:
                 mx, my, irany_poz = ai_kezelo.dont(
-                    hajo, ellensegek, fegyverek, ui, cam_offset_x, cam_offset_y, zoom
+                    hajo, ellensegek, fegyverek, ui, cam_offset_x, cam_offset_y, zoom, akadalyok
                 )
                 move = pygame.math.Vector2(mx, my)
                 if move.length() > 0:

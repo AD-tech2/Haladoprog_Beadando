@@ -27,3 +27,13 @@
   - Reprodukálható SVG eredményábrák (`source/abrak_generalasa.py`, `eredmenyek/`) generálása és dokumentáció frissítése a 501 760 lépéses modell valós mérései alapján.
 - **Ellenőrzés és módosítás:**
   - A mentett PPO-modellek 20-20 menetes kiértékelése (`49,07 s`, `66,15` XP), automatikus `unittest` tesztsor futtatása, valamint több felbontáson (`800×500`, `1366×768`, `1920×1080`, `2560×1440`) végzett headless kirajzolási és átméretezési ellenőrzés.
+
+- Feladatok: a játék alapmechanikáinak (mozgás, kamera, vektoros követés) megtervezése, a különálló tesztfájlok objektumorientált (OOP) modulokká alakítása és integrálása, grafikai elemek (sprite-ok, forgatás, végtelenített háttér) bekötése, hibakeresés, valamint a projekt dokumentációjának elkészítése.
+- Példák a felhasználói kérésekre: „ezt kell hogy megcsináljam mondd el nekem hogy hogy csináljam”; „olyat nem lehet csinálni, hogy ne kelljen mindig újra írni a maint, hogy elég ha csak a saját fejlesztő fájlunkat változtatjuk?”; „van egy probléma, most olyan mintha nem mozogna semmi, a háttérkép csak áll egy helyben”; „valami nem jó valahol, ilyen lövedék nyomokat hagy”; „ki tudod egészíteni a dokumentációt ezekkel amiket most csináltunk”.
+- Játékcím ötletelése (*Void Swarm*) és a `dokumentacio.md` strukturálása.
+
+### Moduláris integráció, grafika és hibajavítás
+
+A közös munka során a két fejlesztő önálló tesztfájljait (játéktér, RPG UI és fegyverrendszer) a Gemini segítségével egységes, moduláris OOP architektúrába (`sprite_entitasok.py`, `ui_motor.py`, `fegyver_motor.py`, `main.py`) szerveztük át, így a főprogram módosítása nélkül is fejleszthetők maradtak az egyes elemek.
+
+A grafikai bővítés során a geometriai formákat lecseréltük a saját `assets` mappában lévő képekre, beépítettük az egérkurzor felé történő forgatást, valamint a maradékos osztáson alapuló végtelenített háttércsempézést (tiling). A tesztelés közben felmerülő hibák (importálási `ModuleNotFoundError` mappaszerkezet miatt, illetve a főciklusban duplikált renderelésből adódó „megfagyott” lövedékek) javítása szintén a Gemini közreműködésével történt.

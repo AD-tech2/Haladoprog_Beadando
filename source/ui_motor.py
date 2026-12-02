@@ -4,13 +4,6 @@ from jatek_beallitasok import JATEKIDO_MP
 
 class JatekAllapot:
     def __init__(self, szelesseg, magassag):
-        self.width = szelesseg
-        self.height = magassag
-        self.font_large = pygame.font.SysFont(None, 64)
-        self.font_mid   = pygame.font.SysFont(None, 36)
-        self.font_small = pygame.font.SysFont(None, 28)
-        self.font_tiny  = pygame.font.SysFont(None, 22)
-
         self.state = "START"
         self.paused = False
         self.ai_mod = False
@@ -21,7 +14,7 @@ class JatekAllapot:
         self.level = 1
         self.kill_count = 0
         self.xp_szorzo = 1
-        self.sebzes_csokkentas = 0
+        self.sebzes_csokkentes = 0
 
         self.start_ticks = 0
         self.elapsed_time = 0
@@ -29,24 +22,60 @@ class JatekAllapot:
         self.total_paused_time = 0
 
         self.aktualis_upgradek = []
+        self.atmeretezes(szelesseg, magassag)
 
-        meretarany = min(1.5, self.height / 600)
-        card_w, card_h = round(170 * meretarany), round(220 * meretarany)
-        card_gap = round(15 * meretarany)
+    def atmeretezes(self, szelesseg, magassag):
+        """A kezelőfelület elemeinek és betűméreteinek igazítása az aktuális ablakmérethez."""
+        self.width = szelesseg
+        self.height = magassag
+        s = max(0.65, min(2.0, min(szelesseg / 1280, magassag / 720)))
+        self.skala = s
+
+        self.font_large = pygame.font.SysFont(None, max(32, round(52 * s)))
+        self.font_mid   = pygame.font.SysFont(None, max(22, round(30 * s)))
+        self.font_small = pygame.font.SysFont(None, max(18, round(24 * s)))
+        self.font_tiny  = pygame.font.SysFont(None, max(15, round(19 * s)))
+
+        self._overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        self._overlay.fill((0, 0, 0, 185))
+
+        margin = max(6, round(10 * s))
+        self._hud_margin = margin
+        xp_h = max(18, round(22 * s))
+        self._hud_xp_rect = pygame.Rect(margin, margin, self.width - 2 * margin, xp_h)
+
+        row_y = margin + xp_h + max(6, round(8 * s))
+        hp_w = min(round(260 * s), self.width // 3 - margin)
+        hp_h = max(20, round(24 * s))
+        self._hud_hp_rect = pygame.Rect(margin, row_y, hp_w, hp_h)
+
+        ai_w = max(145, round(185 * s))
+        ai_h = max(24, round(28 * s))
+        self.btn_hud_ai = pygame.Rect(
+            self.width // 2 - ai_w // 2,
+            row_y + (hp_h - ai_h) // 2,
+            ai_w,
+            ai_h,
+        )
+
+        card_w = round(235 * s)
+        card_h = round(285 * s)
+        card_gap = round(24 * s)
         kezdo_x = (self.width - 3 * card_w - 2 * card_gap) // 2
+        card_top = (self.height - card_h) // 2 + round(25 * s)
         self.cards = [
-            pygame.Rect(kezdo_x + i * (card_w + card_gap),
-                        (self.height - card_h) // 2, card_w, card_h)
+            pygame.Rect(kezdo_x + i * (card_w + card_gap), card_top, card_w, card_h)
             for i in range(3)
         ]
 
-        self.btn_start = pygame.Rect(self.width // 2 - 160, self.height // 2 - 25, 320, 50)
-        self.btn_ai = pygame.Rect(self.width // 2 - 160, self.height // 2 + 38, 320, 50)
+        cx, cy = self.width // 2, self.height // 2
+        btn_w = round(340 * s)
+        btn_h = round(52 * s)
+        self.btn_start = pygame.Rect(cx - btn_w // 2, cy - round(25 * s), btn_w, btn_h)
+        self.btn_ai = pygame.Rect(cx - btn_w // 2, cy + round(40 * s), btn_w, btn_h)
 
-        self.btn_restart = pygame.Rect(self.width // 2 - 160, self.height // 2 + 10, 320, 46)
-        self.btn_restart_ai = pygame.Rect(self.width // 2 - 160, self.height // 2 + 68, 320, 46)
-
-        self.btn_hud_ai = pygame.Rect(self.width // 2 - 85, 36, 170, 26)
+        self.btn_restart = pygame.Rect(cx - btn_w // 2, cy + round(5 * s), btn_w, btn_h)
+        self.btn_restart_ai = pygame.Rect(cx - btn_w // 2, cy + round(70 * s), btn_w, btn_h)
 
     def reset(self):
         self.hp, self.max_hp = 100, 100
@@ -54,7 +83,7 @@ class JatekAllapot:
         self.level = 1
         self.kill_count = 0
         self.xp_szorzo = 1
-        self.sebzes_csokkentas = 0
+        self.sebzes_csokkentes = 0
         self.aktualis_upgradek = []
         self.start_ticks = pygame.time.get_ticks()
         self.elapsed_time = 0
@@ -68,7 +97,7 @@ class JatekAllapot:
     def add_xp(self, ertek):
         if self.state == "GAME_OVER":
             return
-        self.xp += ertek * self.xp_szorzo
+        self.xp += round(ertek * self.xp_szorzo)
         if self.xp >= self.max_xp and self.state == "PLAYING":
             self.aktualis_upgradek = []
             self.state = "LEVEL_UP"
@@ -76,7 +105,9 @@ class JatekAllapot:
             self.pause_start_time = pygame.time.get_ticks()
 
     def sebzodik(self, ertek):
-        valodi_sebzes = max(1, ertek - self.sebzes_csokkentas)
+        if self.state != "PLAYING":
+            return
+        valodi_sebzes = max(1, ertek - self.sebzes_csokkentes)
         self.hp -= valodi_sebzes
         if self.hp <= 0:
             self.hp = 0
@@ -121,109 +152,126 @@ class JatekAllapot:
             if self.elapsed_time >= hatar_ms:
                 self.state = "GAME_OVER"
 
+    def _rajzol_gomb(self, screen, rect, szoveg, font, bg, bg_hover, border, border_hover, mouse_pos, radius=10):
+        hover = rect.collidepoint(mouse_pos)
+        r = max(4, round(radius * self.skala))
+        pygame.draw.rect(screen, bg_hover if hover else bg, rect, border_radius=r)
+        pygame.draw.rect(screen, border_hover if hover else border, rect, max(2, round(2.5 * self.skala)), border_radius=r)
+        txt = font.render(szoveg, True, (255, 255, 255))
+        screen.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
+
     def _rajzol_hud(self, screen):
-        pygame.draw.rect(screen, (50, 50, 50), (10, 10, self.width - 20, 20))
-        pygame.draw.rect(screen, (0, 150, 255), (10, 10, (self.width - 20) * min(1, self.xp / self.max_xp), 20))
+        xp_r = self._hud_xp_rect
+        pygame.draw.rect(screen, (50, 50, 50), xp_r)
+        kitoltott_xp = round(xp_r.width * min(1.0, self.xp / max(1, self.max_xp)))
+        pygame.draw.rect(screen, (0, 150, 255), (xp_r.x, xp_r.y, kitoltott_xp, xp_r.height))
         xp_text = self.font_small.render(f"Szint: {self.level}  XP: {self.xp}/{self.max_xp}", True, (255, 255, 255))
-        screen.blit(xp_text, (20, 12))
+        screen.blit(xp_text, (xp_r.x + round(10 * self.skala), xp_r.centery - xp_text.get_height() // 2))
 
-        pygame.draw.rect(screen, (255, 0, 0), (10, 38, 280, 24))
-        pygame.draw.rect(screen, (0, 255, 0), (10, 38, 280 * (self.hp / self.max_hp), 24))
+        hp_r = self._hud_hp_rect
+        pygame.draw.rect(screen, (255, 0, 0), hp_r)
+        kitoltott_hp = round(hp_r.width * max(0.0, self.hp / max(1, self.max_hp)))
+        pygame.draw.rect(screen, (0, 255, 0), (hp_r.x, hp_r.y, kitoltott_hp, hp_r.height))
         hp_text = self.font_small.render(f"Életerő: {self.hp}/{self.max_hp}", True, (255, 255, 255))
-        screen.blit(hp_text, (15, 40))
+        screen.blit(hp_text, (hp_r.x + round(8 * self.skala), hp_r.centery - hp_text.get_height() // 2))
 
-        hover_ai = self.btn_hud_ai.collidepoint(pygame.mouse.get_pos())
+        mouse_pos = pygame.mouse.get_pos()
         if self.ai_mod:
-            bg_szin = (130, 40, 160) if not hover_ai else (160, 55, 195)
-            border_szin = (240, 180, 255)
-            szoveg = self.font_tiny.render("AI bekapcsolva (F2)", True, (255, 255, 255))
+            self._rajzol_gomb(
+                screen, self.btn_hud_ai, "AI bekapcsolva (F2)", self.font_tiny,
+                (130, 40, 160), (160, 55, 195), (240, 180, 255), (255, 210, 255),
+                mouse_pos, radius=8,
+            )
         else:
-            bg_szin = (55, 55, 75) if not hover_ai else (75, 75, 100)
-            border_szin = (160, 160, 190)
-            szoveg = self.font_tiny.render("AI átvétel (F2)" if self.ai_elerheto else "AI nem érhető el", True, (220, 220, 240))
+            cimke = "AI átvétel (F2)" if self.ai_elerheto else "AI nem érhető el"
+            self._rajzol_gomb(
+                screen, self.btn_hud_ai, cimke, self.font_tiny,
+                (55, 55, 75), (75, 75, 100), (160, 160, 190), (200, 200, 230),
+                mouse_pos, radius=8,
+            )
 
-        pygame.draw.rect(screen, bg_szin, self.btn_hud_ai, border_radius=8)
-        pygame.draw.rect(screen, border_szin, self.btn_hud_ai, 2, border_radius=8)
-        screen.blit(
-            szoveg,
-            (self.btn_hud_ai.centerx - szoveg.get_width() // 2,
-             self.btn_hud_ai.centery - szoveg.get_height() // 2)
-        )
-
-        stat_text = self.font_small.render(f"Idő: {self.elapsed_time // 1000}/{JATEKIDO_MP} s | Legyőzött ellenfelek: {self.kill_count}", True, (255, 255, 255))
-        screen.blit(stat_text, (self.width - stat_text.get_width() - 15, 40))
+        stat_szoveg = f"Idő: {self.elapsed_time // 1000}/{JATEKIDO_MP} s | Legyőzött ellenfelek: {self.kill_count}"
+        stat_text = self.font_small.render(stat_szoveg, True, (255, 255, 255))
+        stat_x = self.width - stat_text.get_width() - self._hud_margin
+        if stat_x <= self.btn_hud_ai.right + self._hud_margin:
+            stat_szoveg = f"{self.elapsed_time // 1000}/{JATEKIDO_MP} s | Ölés: {self.kill_count}"
+            stat_text = self.font_small.render(stat_szoveg, True, (255, 255, 255))
+            stat_x = self.width - stat_text.get_width() - self._hud_margin
+        screen.blit(stat_text, (stat_x, hp_r.centery - stat_text.get_height() // 2))
 
     def _rajzol_level_up(self, screen):
-        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 190))
-        screen.blit(overlay, (0, 0))
+        s = self.skala
+        screen.blit(self._overlay, (0, 0))
 
         lvl_text = self.font_large.render("Szintlépés! Válassz fejlesztést:", True, (255, 215, 0))
-        screen.blit(lvl_text, (self.width // 2 - lvl_text.get_width() // 2, self.cards[0].top - 85))
+        screen.blit(lvl_text, (self.width // 2 - lvl_text.get_width() // 2, self.cards[0].top - round(88 * s)))
 
         if self.ai_mod:
             ai_info = self.font_small.render("AI mód: az első kártya kiválasztása", True, (255, 220, 120))
-            screen.blit(ai_info, (self.width // 2 - ai_info.get_width() // 2, self.height // 2 - 140))
+            screen.blit(ai_info, (self.width // 2 - ai_info.get_width() // 2, self.cards[0].top - round(38 * s)))
+
+        header_h = round(56 * s)
+        card_radius = max(6, round(12 * s))
+        mouse_pos = pygame.mouse.get_pos()
 
         for i, card in enumerate(self.cards):
             if i >= len(self.aktualis_upgradek):
                 continue
 
             upgrade = self.aktualis_upgradek[i]
-
-            pygame.draw.rect(screen, (45, 45, 70), card, border_radius=12)
+            pygame.draw.rect(screen, (45, 45, 70), card, border_radius=card_radius)
 
             if upgrade.get("ritka"):
                 jelzes = "RITKA · EGYSZERI" if upgrade.get("egyszeri") else "RITKA"
                 ritka_text = self.font_tiny.render(jelzes, True, (255, 215, 0))
-                screen.blit(ritka_text, (card.centerx - ritka_text.get_width() // 2, card.bottom - 38))
+                screen.blit(ritka_text, (card.centerx - ritka_text.get_width() // 2, card.bottom - round(34 * s)))
 
-            header_rect = pygame.Rect(card.x, card.y, card.width, 55)
-            pygame.draw.rect(screen, upgrade["szin"], header_rect, border_radius=12)
-            pygame.draw.rect(screen, upgrade["szin"], (card.x, card.y + 25, card.width, 30))
+            header_rect = pygame.Rect(card.x, card.y, card.width, header_h)
+            pygame.draw.rect(screen, upgrade["szin"], header_rect, border_radius=card_radius)
+            pygame.draw.rect(screen, upgrade["szin"], (card.x, card.y + header_h // 2, card.width, header_h - header_h // 2))
 
             nev_text = self.font_mid.render(upgrade["nev"], True, (255, 255, 255))
-            if nev_text.get_width() > card.width - 8:
+            if nev_text.get_width() > card.width - round(12 * s):
                 nev_text = self.font_small.render(upgrade["nev"], True, (255, 255, 255))
-            screen.blit(nev_text, (card.x + card.width // 2 - nev_text.get_width() // 2, card.y + 13))
+            if nev_text.get_width() > card.width - round(12 * s):
+                nev_text = self.font_tiny.render(upgrade["nev"], True, (255, 255, 255))
+            screen.blit(nev_text, (card.centerx - nev_text.get_width() // 2, card.y + (header_h - nev_text.get_height()) // 2))
 
             for j, sor in enumerate(upgrade["leiras"]):
                 sor_text = self.font_tiny.render(sor, True, (210, 210, 230))
-                screen.blit(sor_text, (card.x + card.width // 2 - sor_text.get_width() // 2, card.y + 75 + j * 24))
+                screen.blit(sor_text, (card.centerx - sor_text.get_width() // 2, card.y + header_h + round(22 * s) + j * round(26 * s)))
 
-            hover = card.collidepoint(pygame.mouse.get_pos())
+            hover = card.collidepoint(mouse_pos)
             border_szin = (255, 255, 100) if hover else (160, 160, 180)
-            border_sz = 3 if hover else 2
-            pygame.draw.rect(screen, border_szin, card, border_sz, border_radius=12)
+            border_sz = max(2, round((3 if hover else 2) * s))
+            pygame.draw.rect(screen, border_szin, card, border_sz, border_radius=card_radius)
 
     def rajzol(self, screen):
+        s = self.skala
+        cx, cy = self.width // 2, self.height // 2
+        mouse_pos = pygame.mouse.get_pos()
+
         if self.state == "START":
             title = self.font_large.render("Void Swarm", True, (255, 255, 255))
-            screen.blit(title, (self.width // 2 - title.get_width() // 2, self.height // 2 - 120))
+            screen.blit(title, (cx - title.get_width() // 2, cy - round(130 * s)))
 
             sub = self.font_small.render("Válassz játékmódot az indításhoz:", True, (200, 200, 220))
-            screen.blit(sub, (self.width // 2 - sub.get_width() // 2, self.height // 2 - 65))
+            screen.blit(sub, (cx - sub.get_width() // 2, cy - round(70 * s)))
 
-            mouse_pos = pygame.mouse.get_pos()
-
-            hover_start = self.btn_start.collidepoint(mouse_pos)
-            bg_start = (35, 85, 160) if not hover_start else (45, 110, 200)
-            border_start = (120, 190, 255) if hover_start else (80, 140, 220)
-            pygame.draw.rect(screen, bg_start, self.btn_start, border_radius=10)
-            pygame.draw.rect(screen, border_start, self.btn_start, 3, border_radius=10)
-            start_txt = self.font_mid.render("Játék indítása (Enter)", True, (255, 255, 255))
-            screen.blit(start_txt, (self.btn_start.centerx - start_txt.get_width() // 2, self.btn_start.centery - start_txt.get_height() // 2))
-
-            hover_ai = self.btn_ai.collidepoint(mouse_pos)
-            bg_ai = (120, 40, 150) if not hover_ai else (155, 55, 190)
-            border_ai = (240, 160, 255) if hover_ai else (190, 100, 230)
-            pygame.draw.rect(screen, bg_ai, self.btn_ai, border_radius=10)
-            pygame.draw.rect(screen, border_ai, self.btn_ai, 3, border_radius=10)
-            ai_txt = self.font_mid.render("AI indítása (F2)" if self.ai_elerheto else "AI nem érhető el", True, (255, 255, 255))
-            screen.blit(ai_txt, (self.btn_ai.centerx - ai_txt.get_width() // 2, self.btn_ai.centery - ai_txt.get_height() // 2))
+            self._rajzol_gomb(
+                screen, self.btn_start, "Játék indítása (Enter)", self.font_mid,
+                (35, 85, 160), (45, 110, 200), (80, 140, 220), (120, 190, 255),
+                mouse_pos,
+            )
+            ai_cimke = "AI indítása (F2)" if self.ai_elerheto else "AI nem érhető el"
+            self._rajzol_gomb(
+                screen, self.btn_ai, ai_cimke, self.font_mid,
+                (120, 40, 150), (155, 55, 190), (190, 100, 230), (240, 160, 255),
+                mouse_pos,
+            )
 
             help_text = self.font_small.render("WASD: mozgás | F11: teljes képernyő / ablak | Esc: kilépés", True, (180, 180, 200))
-            screen.blit(help_text, (self.width // 2 - help_text.get_width() // 2, self.height // 2 + 120))
+            screen.blit(help_text, (cx - help_text.get_width() // 2, cy + round(120 * s)))
 
         elif self.state in ("PLAYING", "LEVEL_UP", "GAME_OVER"):
             self._rajzol_hud(screen)
@@ -232,35 +280,30 @@ class JatekAllapot:
                 self._rajzol_level_up(screen)
 
             elif self.state == "GAME_OVER":
+                screen.blit(self._overlay, (0, 0))
                 if self.hp > 0:
                     over_text = self.font_large.render("Túlélted a két percet!", True, (180, 245, 180))
                 else:
                     over_text = self.font_large.render("A hajó megsemmisült", True, (255, 60, 60))
-                screen.blit(over_text, (self.width // 2 - over_text.get_width() // 2, self.height // 2 - 95))
+                screen.blit(over_text, (cx - over_text.get_width() // 2, cy - round(110 * s)))
 
                 stats_txt = self.font_small.render(
                     f"Szint: {self.level}  |  Legyőzött ellenfelek: {self.kill_count}  |  Idő: {self.elapsed_time // 1000} s",
                     True, (220, 220, 240)
                 )
-                screen.blit(stats_txt, (self.width // 2 - stats_txt.get_width() // 2, self.height // 2 - 40))
+                screen.blit(stats_txt, (cx - stats_txt.get_width() // 2, cy - round(52 * s)))
 
-                mouse_pos = pygame.mouse.get_pos()
-
-                hover_restart = self.btn_restart.collidepoint(mouse_pos)
-                bg_res = (35, 85, 160) if not hover_restart else (45, 110, 200)
-                border_res = (120, 190, 255) if hover_restart else (80, 140, 220)
-                pygame.draw.rect(screen, bg_res, self.btn_restart, border_radius=10)
-                pygame.draw.rect(screen, border_res, self.btn_restart, 3, border_radius=10)
-                res_txt = self.font_mid.render("Új játék (Enter)", True, (255, 255, 255))
-                screen.blit(res_txt, (self.btn_restart.centerx - res_txt.get_width() // 2, self.btn_restart.centery - res_txt.get_height() // 2))
-
-                hover_res_ai = self.btn_restart_ai.collidepoint(mouse_pos)
-                bg_res_ai = (120, 40, 150) if not hover_res_ai else (155, 55, 190)
-                border_res_ai = (240, 160, 255) if hover_res_ai else (190, 100, 230)
-                pygame.draw.rect(screen, bg_res_ai, self.btn_restart_ai, border_radius=10)
-                pygame.draw.rect(screen, border_res_ai, self.btn_restart_ai, 3, border_radius=10)
-                res_ai_txt = self.font_mid.render("AI újraindítása (F2)" if self.ai_elerheto else "AI nem érhető el", True, (255, 255, 255))
-                screen.blit(res_ai_txt, (self.btn_restart_ai.centerx - res_ai_txt.get_width() // 2, self.btn_restart_ai.centery - res_ai_txt.get_height() // 2))
+                self._rajzol_gomb(
+                    screen, self.btn_restart, "Új játék (Enter)", self.font_mid,
+                    (35, 85, 160), (45, 110, 200), (80, 140, 220), (120, 190, 255),
+                    mouse_pos,
+                )
+                ai_res_cimke = "AI újraindítása (F2)" if self.ai_elerheto else "AI nem érhető el"
+                self._rajzol_gomb(
+                    screen, self.btn_restart_ai, ai_res_cimke, self.font_mid,
+                    (120, 40, 150), (155, 55, 190), (190, 100, 230), (240, 160, 255),
+                    mouse_pos,
+                )
 
                 hint = self.font_tiny.render("Esc: kilépés", True, (170, 170, 190))
-                screen.blit(hint, (self.width // 2 - hint.get_width() // 2, self.height // 2 + 135))
+                screen.blit(hint, (cx - hint.get_width() // 2, cy + round(140 * s)))

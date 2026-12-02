@@ -1,5 +1,4 @@
 import pygame
-import math
 from sprite_entitasok import Lovedek, XpTargy
 
 
@@ -19,6 +18,9 @@ class FegyverKezelo:
         self.loves_sebesseg_bonus = 0
 
     def frissit(self, aktualis_ido, dt, hajo_poz, ellensegek, ui, akadalyok=None):
+        if self.aoe_aktiv_kockak > 0:
+            self.aoe_aktiv_kockak -= 1
+
         if aktualis_ido - self.utolso_projektil >= self.projektil_cooldown and ellensegek:
             legkozelebbi = min(ellensegek, key=lambda e: hajo_poz.distance_to(e.poz))
             irany = legkozelebbi.poz - hajo_poz
@@ -65,12 +67,13 @@ class FegyverKezelo:
             if talalat or lov.poz.distance_to(hajo_poz) > 1000:
                 self.lovedekek.remove(lov)
 
-    def rajzol(self, kepernyo, cam_x, cam_y, hajo_poz):
+    def rajzol(self, kepernyo, cam_x, cam_y, hajo_poz, zoom=1.0):
         for lov in self.lovedekek:
-            lov.rajzol(kepernyo, cam_x, cam_y)
+            lov.rajzol(kepernyo, cam_x, cam_y, zoom)
 
         if self.aoe_aktiv_kockak > 0:
-            kepernyo_x = int(hajo_poz.x - cam_x)
-            kepernyo_y = int(hajo_poz.y - cam_y)
-            pygame.draw.circle(kepernyo, (100, 200, 255), (kepernyo_x, kepernyo_y), self.aoe_sugar, 3)
-            self.aoe_aktiv_kockak -= 1
+            kepernyo_x = round((hajo_poz.x - cam_x) * zoom)
+            kepernyo_y = round((hajo_poz.y - cam_y) * zoom)
+            sugar = max(1, round(self.aoe_sugar * zoom))
+            vastagsag = max(2, round(3 * zoom))
+            pygame.draw.circle(kepernyo, (100, 200, 255), (kepernyo_x, kepernyo_y), sugar, vastagsag)

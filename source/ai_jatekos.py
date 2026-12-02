@@ -16,7 +16,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sprite_entitasok import Hajo, Ellenseg, Akadaly
 from fegyver_motor import FegyverKezelo
 from upgrades import sorsol_upgradek, alkalmaz_upgrade
-from jatek_beallitasok import JATEK_MERET, JATEKIDO_MP, SZIMULACIO_FPS
+from jatek_beallitasok import (
+    JATEK_MERET,
+    JATEKIDO_MP,
+    MIN_ABLAK_MERET,
+    SZIMULACIO_FPS,
+    ablak_letrehoz,
+    kamera_eltolas,
+    kezdo_ablak_meret,
+    vilag_zoom,
+)
 
 FORRAS_MAPPA   = Path(__file__).resolve().parent
 NAPLO_FAJL     = str(FORRAS_MAPPA / "tanitas_naplo_xp.json")
@@ -78,19 +87,19 @@ class GameSim:
         self.xp                = 0
         self.max_xp            = 100
         self.xp_szorzo         = 1
-        self.sebzes_csokkentas = 0
+        self.sebzes_csokkentes = 0
         self.level             = 1
         self.done              = False
 
     def add_xp(self, v):
-        self.xp += v * self.xp_szorzo
+        self.xp += round(v * self.xp_szorzo)
         while self.xp >= self.max_xp:
             self.xp    -= self.max_xp
             self.max_xp = int(self.max_xp * 1.2)
             self.level += 1
 
     def sebzodik(self, v):
-        self.hp -= max(1, v - self.sebzes_csokkentas)
+        self.hp -= max(1, v - self.sebzes_csokkentes)
         if self.hp <= 0:
             self.hp   = 0
             self.done = True
@@ -122,8 +131,17 @@ class VoidSwarmEnv(gym.Env):
         self._screen    = None
         self._clock     = None
         self._font      = None
+        self._fullscreen = False
+        self._ablak_meret = None
         self._rng       = random.Random()
         self._init_pygame()
+
+    def _frissit_font(self):
+        if self._screen is None:
+            return
+        w, h = self._screen.get_size()
+        s = max(0.65, min(2.0, min(w / 1280, h / 720)))
+        self._font = pygame.font.SysFont(None, max(20, round(28 * s)))
 
     def _init_pygame(self):
         if self.render_mode != "human":
@@ -132,10 +150,11 @@ class VoidSwarmEnv(gym.Env):
         if not pygame.get_init():
             pygame.init()
         if self.render_mode == "human":
-            self._screen = pygame.display.set_mode((SIM_W, SIM_H))
-            pygame.display.set_caption("Void Swarm – AI Játékos")
+            self._ablak_meret = kezdo_ablak_meret()
+            self._screen = ablak_letrehoz(self._ablak_meret, self._fullscreen)
+            pygame.display.set_caption("Void Swarm – AI Játékos (F11: teljes képernyő)")
             self._clock  = pygame.time.Clock()
-            self._font   = pygame.font.SysFont(None, 30)
+            self._frissit_font()
         else:
             pygame.display.set_mode((1, 1))
 
@@ -255,7 +274,9 @@ class VoidSwarmEnv(gym.Env):
 
     def _spawn_akadaly(self):
         if len(self.akadalyok) >= 10:
-            self.akadalyok[0].halvanyt()
+            regi = next((a for a in self.akadalyok if not a.halvanyas), None)
+            if regi is not None:
+                regi.halvanyt()
         cam_x = self.hajo.poz.x - SIM_W / 2
         cam_y = self.hajo.poz.y - SIM_H / 2
         self.akadalyok.append(Akadaly(
@@ -275,26 +296,40 @@ class VoidSwarmEnv(gym.Env):
             if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 self.close()
                 sys.exit()
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
+                self._fullscreen = not self._fullscreen
+                self._screen = ablak_letrehoz(self._ablak_meret, self._fullscreen)
+                self._frissit_font()
+            elif event.type == pygame.VIDEORESIZE and not self._fullscreen:
+                uj_w = max(MIN_ABLAK_MERET[0], event.w)
+                uj_h = max(MIN_ABLAK_MERET[1], event.h)
+                self._ablak_meret = (uj_w, uj_h)
+                if (uj_w, uj_h) != (event.w, event.h):
+                    self._screen = ablak_letrehoz(self._ablak_meret, False)
+                else:
+                    self._screen = pygame.display.get_surface() or self._screen
+                self._frissit_font()
+
+        w, h = self._screen.get_size()
+        zoom = vilag_zoom(w, h)
+        cam_x, cam_y, _, _ = kamera_eltolas(self.hajo.poz, w, h, zoom)
 
         self._screen.fill((30, 30, 40))
-        cam_x = self.hajo.poz.x - SIM_W / 2 + 20
-        cam_y = self.hajo.poz.y - SIM_H / 2 + 20
 
         for ak in self.akadalyok:
-            ak.rajzol(self._screen, cam_x, cam_y)
+            ak.rajzol(self._screen, cam_x, cam_y, zoom)
         for xp in self.fegyverek.xp_targyak:
-            xp.rajzol(self._screen, cam_x, cam_y)
+            xp.rajzol(self._screen, cam_x, cam_y, zoom)
         for e in self.ellensegek:
-            e.rajzol(self._screen, cam_x, cam_y)
-        self.fegyverek.rajzol(self._screen, cam_x, cam_y, self.hajo.poz)
+            e.rajzol(self._screen, cam_x, cam_y, zoom)
+        self.fegyverek.rajzol(self._screen, cam_x, cam_y, self.hajo.poz, zoom)
 
         if self.ellensegek:
             legkozelebbi = min(self.ellensegek, key=lambda e: self.hajo.poz.distance_to(e.poz))
-            rel = legkozelebbi.poz - self.hajo.poz
-            aim = (SIM_W // 2 + int(rel.x), SIM_H // 2 + int(rel.y))
+            aim = ((legkozelebbi.poz.x - cam_x) * zoom, (legkozelebbi.poz.y - cam_y) * zoom)
         else:
-            aim = (SIM_W // 2, 0)
-        self.hajo.rajzol(self._screen, cam_x, cam_y, aim)
+            aim = (w // 2, 0)
+        self.hajo.rajzol(self._screen, cam_x, cam_y, aim, zoom)
 
         hud1 = self._font.render(
             f"HP: {self.sim.hp}/{self.sim.max_hp}   Kill: {self.sim.kill_count}   Szint: {self.sim.level}",
@@ -306,8 +341,8 @@ class VoidSwarmEnv(gym.Env):
         )
         ai_cimke = self._font.render("[ AI JÁTÉKOS ]", True, (255, 215, 0))
         self._screen.blit(hud1, (10, 10))
-        self._screen.blit(hud2, (10, 38))
-        self._screen.blit(ai_cimke, (SIM_W - ai_cimke.get_width() - 10, 10))
+        self._screen.blit(hud2, (10, 10 + self._font.get_height() + 4))
+        self._screen.blit(ai_cimke, (w - ai_cimke.get_width() - 10, 10))
 
         pygame.display.flip()
         if self._clock:
@@ -471,13 +506,13 @@ class AIKezelo:
 
     def _betoltes(self):
         try:
-            mappa = os.path.dirname(os.path.abspath(__file__))
-            mod_ut = os.path.join(mappa, self.modell_nev)
-            if not os.path.exists(f"{mod_ut}.zip") and os.path.exists(f"{self.modell_nev}.zip"):
-                mod_ut = self.modell_nev
-            if self.modell_nev == MODEL_FAJL and not os.path.exists(f"{mod_ut}.zip"):
-                mod_ut = REGI_MODEL_FAJL
-            self.modell = PPO.load(mod_ut, device="cpu", seed=None)
+            cel = Path(self.modell_nev)
+            if not cel.is_absolute():
+                helyi = FORRAS_MAPPA / cel
+                cel = helyi if helyi.with_suffix(".zip").exists() else cel
+            if str(cel) == MODEL_FAJL and not cel.with_suffix(".zip").exists():
+                cel = Path(REGI_MODEL_FAJL)
+            self.modell = PPO.load(str(cel), device="cpu", seed=None)
             if self.modell.observation_space.shape not in ((REGI_OBS_MERET,), (VoidSwarmEnv._OBS_SIZE,)):
                 raise ValueError("A modell bemeneti mérete nem egyezik a játék által támogatott méretekkel.")
             self._betoltve = True
@@ -495,9 +530,9 @@ class AIKezelo:
             xp_adatok=self.modell.observation_space.shape == (VoidSwarmEnv._OBS_SIZE,),
         )
 
-    def dont(self, hajo, ellensegek, fegyverek, ui, cam_x, cam_y):
+    def dont(self, hajo, ellensegek, fegyverek, ui, cam_x, cam_y, zoom=1.0):
         if not self.van_modell():
-            return 0, 0, (SIM_W // 2, SIM_H // 2)
+            return 0, 0, ((hajo.poz.x - cam_x) * zoom, (hajo.poz.y - cam_y - 100) * zoom)
 
         obs = self.szamits_obs(hajo, ellensegek, fegyverek, ui)
         action, _ = self.modell.predict(obs, deterministic=True)
@@ -506,13 +541,14 @@ class AIKezelo:
         if ellensegek:
             legkozelebbi = min(ellensegek, key=lambda e: hajo.poz.distance_to(e.poz))
             kepernyo_cel = (
-                legkozelebbi.poz.x - cam_x,
-                legkozelebbi.poz.y - cam_y
+                (legkozelebbi.poz.x - cam_x) * zoom,
+                (legkozelebbi.poz.y - cam_y) * zoom,
             )
         else:
+            cel_y = (hajo.poz.y - cam_y + my * 100) if (mx or my) else (hajo.poz.y - cam_y - 100)
             kepernyo_cel = (
-                hajo.poz.x - cam_x + mx * 100,
-                hajo.poz.y - cam_y + my * 100 if (mx or my) else hajo.poz.y - cam_y - 100
+                (hajo.poz.x - cam_x + mx * 100) * zoom,
+                cel_y * zoom,
             )
 
         return mx, my, kepernyo_cel

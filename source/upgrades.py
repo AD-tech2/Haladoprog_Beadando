@@ -23,7 +23,7 @@ UPGRADES = [
     {
         "id":    "tuzgyorsasag",
         "nev":   "Gépágyú",
-        "leiras": ["Lövések közötti idő: −200 ms", "Minimum: 150 ms"],
+        "leiras": ["Lövések közötti idő: −100 ms", "Minimum: 150 ms"],
         "szin":  (220, 160, 20),
     },
     {
@@ -58,7 +58,7 @@ UPGRADES = [
         "suly": 1,
         "ritka": True,
         "nev":   "XP-turbó",
-        "leiras": ["A felvett XP szorzója", "+1 szintenként"],
+        "leiras": ["A felvett XP szorzója", "+0,5 felvételkor"],
         "szin":  (80, 40, 180),
     },
     {
@@ -104,5 +104,4 @@ def alkalmaz_upgrade(upgrade_id, hajo, fegyverek, ui):
     elif upgrade_id == "xp_szorzo":
         ui.xp_szorzo += 0.5
     elif upgrade_id == "pancel":
-        ui.sebzes_csokkentas += 5
-
+        ui.sebzes_csokkentes += 5

@@ -4,14 +4,15 @@ import random
 import sys
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "source"))
 
 import pygame
+from ai_jatekos import AIKezelo
 from fegyver_motor import FegyverKezelo
+from jatek_beallitasok import MIN_ABLAK_MERET, kamera_eltolas, kezdo_ablak_meret, vilag_zoom
 from sprite_entitasok import Ellenseg, Hajo, Lovedek
 from ui_motor import JatekAllapot
 from upgrades import alkalmaz_upgrade, sorsol_upgradek
@@ -89,6 +90,82 @@ class JatekmenetTeszt(unittest.TestCase):
         self.ui.sebzodik(1000)
         self.ui.add_xp(1000)
         self.assertEqual(self.ui.state, "GAME_OVER")
+
+    def test_fegyver_es_xp_fejlesztesek(self):
+        self.assertEqual(self.fegyver.projektil_cooldown, 1000)
+        alkalmaz_upgrade("tuzgyorsasag", None, self.fegyver, self.ui)
+        self.assertEqual(self.fegyver.projektil_cooldown, 900)
+        for _ in range(20):
+            alkalmaz_upgrade("tuzgyorsasag", None, self.fegyver, self.ui)
+        self.assertEqual(self.fegyver.projektil_cooldown, 150)
+
+        alkalmaz_upgrade("xp_szorzo", None, self.fegyver, self.ui)
+        self.assertAlmostEqual(self.ui.xp_szorzo, 1.5)
+        self.ui.add_xp(30)
+        self.assertIsInstance(self.ui.xp, int)
+        self.assertEqual(self.ui.xp, 45)
+
+    def test_reszponziv_ui_elrendezes(self):
+        felbontasok = [(800, 500), (1280, 720), (1366, 768), (1920, 1080), (2560, 1440)]
+        for w, h in felbontasok:
+            self.ui.atmeretezes(w, h)
+            kepernyo = pygame.Rect(0, 0, w, h)
+            for rect in (
+                self.ui.btn_start,
+                self.ui.btn_ai,
+                self.ui.btn_restart,
+                self.ui.btn_restart_ai,
+                self.ui.btn_hud_ai,
+                *self.ui.cards,
+            ):
+                self.assertTrue(kepernyo.contains(rect), f"{rect} kilóg: {(w, h)}")
+
+            self.assertLess(self.ui._hud_hp_rect.right, self.ui.btn_hud_ai.left)
+            self.assertLess(self.ui.cards[0].right, self.ui.cards[1].left)
+            self.assertLess(self.ui.cards[1].right, self.ui.cards[2].left)
+            self.assertGreater(
+                self.ui.cards[0].top - round(88 * self.ui.skala),
+                self.ui._hud_hp_rect.bottom,
+            )
+
+    def test_kamera_es_zoom(self):
+        self.assertAlmostEqual(vilag_zoom(1600, 900), 1.0)
+        self.assertAlmostEqual(vilag_zoom(800, 500), 0.5)
+        hajo_poz = pygame.Vector2(100, -50)
+        zoom = vilag_zoom(1280, 720)
+        cam_x, cam_y, vis_w, vis_h = kamera_eltolas(hajo_poz, 1280, 720, zoom)
+        self.assertAlmostEqual((hajo_poz.x - cam_x) * zoom, 640.0)
+        self.assertAlmostEqual((hajo_poz.y - cam_y) * zoom, 360.0)
+        self.assertAlmostEqual(vis_w * zoom, 1280.0)
+        self.assertAlmostEqual(vis_h * zoom, 720.0)
+        kw, kh = kezdo_ablak_meret()
+        self.assertGreaterEqual(kw, MIN_ABLAK_MERET[0])
+        self.assertGreaterEqual(kh, MIN_ABLAK_MERET[1])
+
+    def test_aoe_szunet_alatt_nem_fogy(self):
+        surf = pygame.Surface((800, 600))
+        self.fegyver.frissit(3000, 0, pygame.Vector2(), [], self.ui)
+        self.assertEqual(self.fegyver.aoe_aktiv_kockak, 15)
+        for _ in range(5):
+            self.fegyver.rajzol(surf, 0, 0, pygame.Vector2(), zoom=1.0)
+        self.assertEqual(self.fegyver.aoe_aktiv_kockak, 15)
+        self.fegyver.frissit(3016, 0.016, pygame.Vector2(), [], self.ui)
+        self.assertEqual(self.fegyver.aoe_aktiv_kockak, 14)
+
+    def test_ai_kezelo_betolt_es_zoom_dont(self):
+        ai = AIKezelo()
+        self.assertTrue(ai.van_modell())
+        hajo = Hajo()
+        ellenfelek = [Ellenseg(100, 0)]
+        mx, my, cel_1x = ai.dont(hajo, ellenfelek, self.fegyver, self.ui, -800, -450, zoom=1.0)
+        _, _, cel_2x = ai.dont(hajo, ellenfelek, self.fegyver, self.ui, -800, -450, zoom=2.0)
+        self.assertIn(mx, (-1, 0, 1))
+        self.assertIn(my, (-1, 0, 1))
+        self.assertAlmostEqual(cel_2x[0], cel_1x[0] * 2.0)
+        self.assertAlmostEqual(cel_2x[1], cel_1x[1] * 2.0)
+
+        _, _, cel_ures = ai.dont(hajo, [], self.fegyver, self.ui, -400, -300, zoom=0.5)
+        self.assertEqual(len(cel_ures), 2)
 
 
 if __name__ == "__main__":

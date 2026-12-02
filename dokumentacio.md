@@ -160,9 +160,9 @@ A felvett XP-tárgy 4 jutalompontot ér. A modell a megfigyelt tárgyhoz való
 közeledésért képpontonként 0,04 pontot kap, távolodáskor ugyanennyit veszít.
 Egy menet legfeljebb 7200 lépésig, azaz 120 szimulált másodpercig tart.
 
-A játék az XP-t gyűjtő `source/void_swarm_ppo_xp.zip` modellt és annak 24 elemű
-bemenetét használja (újratanításkor már 33 elemű, akadályfigyelő modell készül).
-A tanítási napló a `source/tanitas_naplo_xp.json` fájlban
+A játék az XP-t és akadályokat figyelő `source/void_swarm_ppo_xp.zip` modellt és
+annak 33 elemű bemenetét használja (az `AIKezelo` a korábbi 21 és 24 elemű
+modellekkel is kompatibilis marad). A tanítási napló a `source/tanitas_naplo_xp.json` fájlban
 található. Ha az új modellfájl hiányzik, a játék a korábbi, 21 elemű bemenetű
 `source/void_swarm_ppo.zip` modellt tölti be.
 A modell a játék menüjéből vagy a `python source/ai_jatekos.py` (`--mod jatsszon`)
@@ -173,8 +173,9 @@ paranccsal kipróbálható; a részletes tanítási lépéseket az [AI tanítás
 A használt PPO-modell két, egyenként 128 egységből álló rejtett réteget
 használ (`learning_rate=3e-4`, `n_steps=2048`, `batch_size=64`, `gamma=0.99`).
 A mentett `source/void_swarm_ppo_xp.zip` modell `501 760` tanítási lépés
-(`255` befejezett epizód) eredménye. A `source/tanitas_naplo_xp.json` napló az
-utolsó 100 epizód részletes adatait tárolja, amelyben 10 menet érte el a teljes
+(`379` befejezett epizód) eredménye. A `source/tanitas_naplo_xp.json` napló az
+utolsó 100 epizód (280–379.) részletes adatait tárolja, amelyek átlaga `231,18`
+jutalom és `21,70` felvett XP-tárgy (`1455,19` lépés), és `2` menet érte el a teljes
 2 perces (`7200` lépéses) túlélést.
 
 ![Tanítási görbe](eredmenyek/tanitas_gorbe.svg)
@@ -188,30 +189,31 @@ utolsó 100 epizód részletes adatait tárolja, amelyben 10 menet érte el a te
 ### Az XP-gyűjtés ellenőrzése
 
 Mind a négy vezérlést húsz azonos, 201–220 kezdőmaggal indított menetben
-értékeltük a kétperces, `1920 × 1080`-as szimulációs környezetben
+értékeltük a kétperces, `1600 × 900`-as referencia szimulációs környezetben
 (determinisztikus PPO-döntésekkel, a véletlen vezérlés lépésenként egyenletesen
 sorsolt a kilenc akcióból):
 
-| Vezérlés | Átlagos túlélés | Szórás | Átlagos legyőzött ellenfél | Átlagos felvett XP-tárgy | XP > 0 menetek | 2 percet elérő menetek |
-|---|---:|---:|---:|---:|---:|---:|
-| XP-PPO (500k) | 49,07 s | 40,81 s | 70,40 | 66,15 | 20/20 | 4/20 |
-| Korábbi PPO | 84,78 s | 28,15 s | 104,90 | 3,80 | 18/20 | 4/20 |
-| Véletlen mozgás | 18,51 s | 1,43 s | 18,55 | 1,35 | 13/20 | 0/20 |
-| Helyben állás | 19,40 s | 1,63 s | 20,10 | 0,00 | 0/20 | 0/20 |
+| Vezérlés | Átlagos túlélés | Szórás | Átlagos legyőzött ellenfél | Átlagos felvett XP-tárgy | Átlagos szint | XP > 0 menetek | 2 percet elérő menetek |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| XP+Akadály PPO (33 bemenet) | 34,03 s | 29,78 s | 44,55 | 37,70 | 5,90 | 20/20 | 2/20 |
+| Korábbi PPO (21 bemenet) | 75,43 s | 26,50 s | 95,40 | 3,85 | 1,50 | 20/20 | 2/20 |
+| Véletlen mozgás | 16,55 s | 2,07 s | 16,90 | 1,45 | 1,05 | 15/20 | 0/20 |
+| Helyben állás | 16,18 s | 1,72 s | 16,30 | 0,00 | 1,00 | 0/20 | 0/20 |
 
 ![Vezérlések összehasonlítása](eredmenyek/modell_osszehasonlitas.svg)
 
 #### Az eredmények értelmezése
 
-- **XP-gyűjtés vs. túlélés kompromisszuma:** A korábbi PPO (21 bemenet) kizárólag a
-  túlélést és az ellenfelek elkerülését tanulta meg, ezért tovább maradt életben
-  (84,78 s), de szinte alig gyűjtött XP-t (3,80 db/menet). Az új jutalmazás és
-  XP-érzékelés hatására az 500k lépéses XP-PPO **20/20** menetben gyűjtött XP-t
-  (átlagosan **66,15** tárgyat, több mint 17-szer annyit), miközben az XP-tárgyak
-  megközelítése miatt gyakrabban vállal kockázatot az ellenfelek közelében.
-- **Tanítási skálázás hatása:** A korábbi 120 832 lépéses változathoz képest
-  (27,25 XP-tárgy, 28,02 s átlagos túlélés, 0/20 teljes menet) az 501 760 lépéses
-  modell mind az XP-gyűjtést (66,15), mind a túlélést (49,07 s, 4/20 teljes menet)
-  jelentősen javította.
-- **Viszonyítás az alapvonalakhoz:** Mindkét PPO-modell messze felülmúlja a véletlen
-  mozgást (18,51 s; 1,35 XP) és a helyben állást (19,40 s; 0,00 XP).
+- **XP-gyűjtés és fejlődés vs. túlélés kompromisszuma:** A korábbi PPO (21 bemenet)
+  kizárólag az ellenfelek elkerülését tanulta meg, ezért tovább maradt életben
+  (75,43 s), de alig vett fel XP-t (3,85 db/menet, átl. 1,50-es szint). Az új,
+  33 bemenetes XP+Akadály PPO az XP-tárgyak felkutatása miatt közel 10-szer annyi
+  XP-t gyűjt (**37,70** db/menet, **5,90**-es átlagos szint), miközben gyakrabban
+  vállal kockázatot az ellenfelek közelében.
+- **Teljes időkorlát és alapvonalak felülmúlása:** Mindkét PPO-modell 2/20
+  menetben teljesítette a 2 perces (7200 lépéses) határt, és az új modell több mint
+  kétszer tovább él a véletlen mozgásnál (16,55 s) és a helyben állásnál (16,18 s),
+  miközben 26-szor több XP-t gyűjt a véletlen mozgásnál.
+- **Szimulációs környezet egységesítése:** A korábbi 1920×1080-as spawn-kerethez
+  képest az egységesített 1600×900-as referencia térben a kisebb kezdőtávolságok
+  miatt intenzívebb a nyomás az ügynökön, ami pontosabban tükrözi a tényleges játékélményt.

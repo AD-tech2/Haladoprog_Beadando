@@ -1,9 +1,10 @@
 {
   "algoritmus": "PPO",
-  "indulas_unix": 1794951219.01,
+  "indulas_unix": 1796228776.95,
   "osszes_lepes": 501760,
-  "epizod_szam": 255,
-  "megfigyeles_merete": 24,
+  "epizod_szam": 379,
+  "megfigyeles_merete": 33,
+  "akadalyok_megfigyelesben": 3,
   "akcio_tere": 9,
   "menet_idokorlat_mp": 120,
   "jutalom_struktura": {
@@ -16,704 +17,704 @@
   },
   "utolso_100_ep": [
     {
-      "ep": 156,
-      "lepesek": 1464,
-      "jutalom": 302.18,
-      "felvett_xp_targyak": 24,
-      "ido_mp": 255.9
-    },
-    {
-      "ep": 157,
-      "lepesek": 1109,
-      "jutalom": 178.581,
-      "felvett_xp_targyak": 16,
-      "ido_mp": 257.4
-    },
-    {
-      "ep": 158,
-      "lepesek": 1389,
-      "jutalom": 254.228,
-      "felvett_xp_targyak": 23,
-      "ido_mp": 258.0
-    },
-    {
-      "ep": 159,
-      "lepesek": 1282,
-      "jutalom": 223.18,
-      "felvett_xp_targyak": 17,
-      "ido_mp": 259.5
-    },
-    {
-      "ep": 160,
-      "lepesek": 1971,
-      "jutalom": 378.519,
-      "felvett_xp_targyak": 37,
-      "ido_mp": 261.4
-    },
-    {
-      "ep": 161,
-      "lepesek": 1141,
-      "jutalom": 183.541,
-      "felvett_xp_targyak": 16,
-      "ido_mp": 262.8
-    },
-    {
-      "ep": 162,
-      "lepesek": 1844,
-      "jutalom": 348.064,
-      "felvett_xp_targyak": 29,
-      "ido_mp": 264.6
-    },
-    {
-      "ep": 163,
-      "lepesek": 1078,
-      "jutalom": 144.58,
-      "felvett_xp_targyak": 11,
-      "ido_mp": 265.1
-    },
-    {
-      "ep": 164,
-      "lepesek": 1466,
-      "jutalom": 255.398,
-      "felvett_xp_targyak": 24,
-      "ido_mp": 266.7
-    },
-    {
-      "ep": 165,
-      "lepesek": 1683,
-      "jutalom": 300.301,
-      "felvett_xp_targyak": 28,
-      "ido_mp": 268.4
-    },
-    {
-      "ep": 166,
-      "lepesek": 1440,
-      "jutalom": 271.575,
-      "felvett_xp_targyak": 23,
-      "ido_mp": 269.3
-    },
-    {
-      "ep": 167,
-      "lepesek": 7200,
-      "jutalom": 1754.799,
-      "felvett_xp_targyak": 163,
-      "ido_mp": 276.9
-    },
-    {
-      "ep": 168,
-      "lepesek": 3840,
-      "jutalom": 704.962,
-      "felvett_xp_targyak": 66,
-      "ido_mp": 280.7
-    },
-    {
-      "ep": 169,
-      "lepesek": 1614,
-      "jutalom": 294.835,
-      "felvett_xp_targyak": 26,
-      "ido_mp": 281.4
-    },
-    {
-      "ep": 170,
-      "lepesek": 1322,
-      "jutalom": 247.047,
-      "felvett_xp_targyak": 20,
-      "ido_mp": 282.9
-    },
-    {
-      "ep": 171,
-      "lepesek": 1621,
-      "jutalom": 292.752,
-      "felvett_xp_targyak": 25,
-      "ido_mp": 284.8
-    },
-    {
-      "ep": 172,
-      "lepesek": 1225,
-      "jutalom": 194.75,
-      "felvett_xp_targyak": 16,
-      "ido_mp": 286.1
-    },
-    {
-      "ep": 173,
-      "lepesek": 1435,
-      "jutalom": 235.772,
-      "felvett_xp_targyak": 20,
-      "ido_mp": 286.8
-    },
-    {
-      "ep": 174,
-      "lepesek": 1112,
-      "jutalom": 228.355,
-      "felvett_xp_targyak": 18,
-      "ido_mp": 288.2
-    },
-    {
-      "ep": 175,
-      "lepesek": 2090,
-      "jutalom": 446.891,
-      "felvett_xp_targyak": 36,
-      "ido_mp": 290.1
-    },
-    {
-      "ep": 176,
-      "lepesek": 2110,
-      "jutalom": 430.185,
-      "felvett_xp_targyak": 39,
-      "ido_mp": 291.8
-    },
-    {
-      "ep": 177,
-      "lepesek": 7200,
-      "jutalom": 2036.249,
-      "felvett_xp_targyak": 192,
-      "ido_mp": 297.7
-    },
-    {
-      "ep": 178,
-      "lepesek": 1800,
-      "jutalom": 293.646,
-      "felvett_xp_targyak": 25,
-      "ido_mp": 299.4
-    },
-    {
-      "ep": 179,
-      "lepesek": 1427,
-      "jutalom": 242.799,
-      "felvett_xp_targyak": 25,
-      "ido_mp": 300.8
-    },
-    {
-      "ep": 180,
-      "lepesek": 2421,
-      "jutalom": 511.944,
-      "felvett_xp_targyak": 48,
-      "ido_mp": 302.7
-    },
-    {
-      "ep": 181,
-      "lepesek": 1484,
-      "jutalom": 262.754,
-      "felvett_xp_targyak": 20,
-      "ido_mp": 304.1
-    },
-    {
-      "ep": 182,
-      "lepesek": 1477,
-      "jutalom": 252.951,
-      "felvett_xp_targyak": 21,
-      "ido_mp": 305.5
-    },
-    {
-      "ep": 183,
-      "lepesek": 1923,
-      "jutalom": 381.769,
-      "felvett_xp_targyak": 34,
-      "ido_mp": 306.4
-    },
-    {
-      "ep": 184,
-      "lepesek": 1395,
-      "jutalom": 260.559,
-      "felvett_xp_targyak": 20,
-      "ido_mp": 307.8
-    },
-    {
-      "ep": 185,
-      "lepesek": 897,
-      "jutalom": 137.743,
-      "felvett_xp_targyak": 10,
-      "ido_mp": 309.0
-    },
-    {
-      "ep": 186,
-      "lepesek": 1509,
-      "jutalom": 285.121,
-      "felvett_xp_targyak": 24,
-      "ido_mp": 309.7
-    },
-    {
-      "ep": 187,
-      "lepesek": 2024,
-      "jutalom": 383.845,
-      "felvett_xp_targyak": 30,
-      "ido_mp": 311.7
-    },
-    {
-      "ep": 188,
-      "lepesek": 7200,
-      "jutalom": 2062.537,
-      "felvett_xp_targyak": 202,
-      "ido_mp": 318.8
-    },
-    {
-      "ep": 189,
-      "lepesek": 1380,
-      "jutalom": 277.624,
-      "felvett_xp_targyak": 25,
-      "ido_mp": 319.5
-    },
-    {
-      "ep": 190,
-      "lepesek": 1361,
-      "jutalom": 199.746,
-      "felvett_xp_targyak": 20,
-      "ido_mp": 321.1
-    },
-    {
-      "ep": 191,
-      "lepesek": 3005,
-      "jutalom": 671.876,
-      "felvett_xp_targyak": 65,
-      "ido_mp": 324.3
-    },
-    {
-      "ep": 192,
-      "lepesek": 1069,
-      "jutalom": 172.002,
+      "ep": 280,
+      "lepesek": 1163,
+      "jutalom": 178.184,
       "felvett_xp_targyak": 15,
-      "ido_mp": 324.9
+      "ido_mp": 327.9
     },
     {
-      "ep": 193,
-      "lepesek": 1383,
-      "jutalom": 262.575,
-      "felvett_xp_targyak": 20,
-      "ido_mp": 326.3
+      "ep": 281,
+      "lepesek": 1042,
+      "jutalom": 156.518,
+      "felvett_xp_targyak": 13,
+      "ido_mp": 328.4
     },
     {
-      "ep": 194,
-      "lepesek": 1233,
-      "jutalom": 204.536,
-      "felvett_xp_targyak": 17,
-      "ido_mp": 326.8
-    },
-    {
-      "ep": 195,
-      "lepesek": 1248,
-      "jutalom": 206.555,
-      "felvett_xp_targyak": 17,
-      "ido_mp": 328.2
-    },
-    {
-      "ep": 196,
-      "lepesek": 1533,
-      "jutalom": 301.034,
-      "felvett_xp_targyak": 27,
+      "ep": 282,
+      "lepesek": 1003,
+      "jutalom": 89.949,
+      "felvett_xp_targyak": 8,
       "ido_mp": 329.7
     },
     {
-      "ep": 197,
-      "lepesek": 1421,
-      "jutalom": 243.22,
-      "felvett_xp_targyak": 23,
-      "ido_mp": 330.4
-    },
-    {
-      "ep": 198,
-      "lepesek": 1334,
-      "jutalom": 224.513,
+      "ep": 283,
+      "lepesek": 1352,
+      "jutalom": 191.633,
       "felvett_xp_targyak": 17,
-      "ido_mp": 331.7
+      "ido_mp": 331.4
     },
     {
-      "ep": 199,
-      "lepesek": 1855,
-      "jutalom": 345.477,
-      "felvett_xp_targyak": 29,
-      "ido_mp": 333.4
+      "ep": 284,
+      "lepesek": 1479,
+      "jutalom": 217.346,
+      "felvett_xp_targyak": 21,
+      "ido_mp": 332.2
     },
     {
-      "ep": 200,
-      "lepesek": 1588,
-      "jutalom": 301.294,
-      "felvett_xp_targyak": 30,
-      "ido_mp": 335.1
+      "ep": 285,
+      "lepesek": 1343,
+      "jutalom": 188.864,
+      "felvett_xp_targyak": 16,
+      "ido_mp": 333.9
     },
     {
-      "ep": 201,
-      "lepesek": 1119,
-      "jutalom": 187.06,
-      "felvett_xp_targyak": 15,
-      "ido_mp": 335.6
+      "ep": 286,
+      "lepesek": 1138,
+      "jutalom": 155.532,
+      "felvett_xp_targyak": 13,
+      "ido_mp": 335.5
     },
     {
-      "ep": 202,
-      "lepesek": 2748,
-      "jutalom": 637.931,
-      "felvett_xp_targyak": 60,
-      "ido_mp": 339.2
+      "ep": 287,
+      "lepesek": 1154,
+      "jutalom": 163.808,
+      "felvett_xp_targyak": 14,
+      "ido_mp": 336.1
     },
     {
-      "ep": 203,
-      "lepesek": 1171,
-      "jutalom": 180.005,
+      "ep": 288,
+      "lepesek": 1079,
+      "jutalom": 140.503,
       "felvett_xp_targyak": 12,
-      "ido_mp": 339.8
+      "ido_mp": 337.6
     },
     {
-      "ep": 204,
-      "lepesek": 1001,
-      "jutalom": 153.312,
-      "felvett_xp_targyak": 12,
-      "ido_mp": 341.2
+      "ep": 289,
+      "lepesek": 1738,
+      "jutalom": 275.604,
+      "felvett_xp_targyak": 24,
+      "ido_mp": 339.5
     },
     {
-      "ep": 205,
-      "lepesek": 2570,
-      "jutalom": 583.672,
-      "felvett_xp_targyak": 51,
-      "ido_mp": 343.6
+      "ep": 290,
+      "lepesek": 1439,
+      "jutalom": 194.544,
+      "felvett_xp_targyak": 17,
+      "ido_mp": 340.3
     },
     {
-      "ep": 206,
-      "lepesek": 7200,
-      "jutalom": 1929.06,
-      "felvett_xp_targyak": 193,
-      "ido_mp": 350.6
+      "ep": 291,
+      "lepesek": 1050,
+      "jutalom": 119.996,
+      "felvett_xp_targyak": 11,
+      "ido_mp": 341.8
     },
     {
-      "ep": 207,
-      "lepesek": 1552,
-      "jutalom": 315.412,
-      "felvett_xp_targyak": 28,
-      "ido_mp": 351.4
-    },
-    {
-      "ep": 208,
-      "lepesek": 996,
-      "jutalom": 149.523,
-      "felvett_xp_targyak": 12,
-      "ido_mp": 352.7
-    },
-    {
-      "ep": 209,
-      "lepesek": 1540,
-      "jutalom": 286.297,
-      "felvett_xp_targyak": 25,
-      "ido_mp": 354.3
-    },
-    {
-      "ep": 210,
-      "lepesek": 1066,
-      "jutalom": 170.312,
-      "felvett_xp_targyak": 12,
-      "ido_mp": 354.8
-    },
-    {
-      "ep": 211,
-      "lepesek": 1384,
-      "jutalom": 246.531,
-      "felvett_xp_targyak": 23,
-      "ido_mp": 356.4
-    },
-    {
-      "ep": 212,
-      "lepesek": 1111,
-      "jutalom": 178.238,
-      "felvett_xp_targyak": 15,
-      "ido_mp": 356.9
-    },
-    {
-      "ep": 213,
-      "lepesek": 1322,
-      "jutalom": 223.41,
+      "ep": 292,
+      "lepesek": 1321,
+      "jutalom": 197.063,
       "felvett_xp_targyak": 18,
+      "ido_mp": 342.4
+    },
+    {
+      "ep": 293,
+      "lepesek": 1235,
+      "jutalom": 172.73,
+      "felvett_xp_targyak": 16,
+      "ido_mp": 344.1
+    },
+    {
+      "ep": 294,
+      "lepesek": 1030,
+      "jutalom": 139.15,
+      "felvett_xp_targyak": 12,
+      "ido_mp": 344.6
+    },
+    {
+      "ep": 295,
+      "lepesek": 2074,
+      "jutalom": 317.14,
+      "felvett_xp_targyak": 31,
+      "ido_mp": 346.7
+    },
+    {
+      "ep": 296,
+      "lepesek": 1378,
+      "jutalom": 199.251,
+      "felvett_xp_targyak": 19,
+      "ido_mp": 348.4
+    },
+    {
+      "ep": 297,
+      "lepesek": 1305,
+      "jutalom": 199.354,
+      "felvett_xp_targyak": 19,
+      "ido_mp": 350.1
+    },
+    {
+      "ep": 298,
+      "lepesek": 1917,
+      "jutalom": 225.385,
+      "felvett_xp_targyak": 24,
+      "ido_mp": 352.0
+    },
+    {
+      "ep": 299,
+      "lepesek": 1733,
+      "jutalom": 239.679,
+      "felvett_xp_targyak": 23,
+      "ido_mp": 353.9
+    },
+    {
+      "ep": 300,
+      "lepesek": 1181,
+      "jutalom": 155.285,
+      "felvett_xp_targyak": 13,
+      "ido_mp": 354.5
+    },
+    {
+      "ep": 301,
+      "lepesek": 1160,
+      "jutalom": 171.125,
+      "felvett_xp_targyak": 16,
+      "ido_mp": 356.1
+    },
+    {
+      "ep": 302,
+      "lepesek": 1016,
+      "jutalom": 138.905,
+      "felvett_xp_targyak": 12,
+      "ido_mp": 356.6
+    },
+    {
+      "ep": 303,
+      "lepesek": 1112,
+      "jutalom": 104.906,
+      "felvett_xp_targyak": 7,
       "ido_mp": 358.5
     },
     {
-      "ep": 214,
-      "lepesek": 2177,
-      "jutalom": 437.922,
-      "felvett_xp_targyak": 41,
-      "ido_mp": 360.4
+      "ep": 304,
+      "lepesek": 7200,
+      "jutalom": 1604.638,
+      "felvett_xp_targyak": 185,
+      "ido_mp": 367.0
     },
     {
-      "ep": 215,
-      "lepesek": 1547,
-      "jutalom": 290.191,
-      "felvett_xp_targyak": 24,
-      "ido_mp": 362.1
+      "ep": 305,
+      "lepesek": 1324,
+      "jutalom": 231.273,
+      "felvett_xp_targyak": 22,
+      "ido_mp": 368.7
     },
     {
-      "ep": 216,
-      "lepesek": 1070,
-      "jutalom": 185.315,
+      "ep": 306,
+      "lepesek": 1043,
+      "jutalom": 163.019,
       "felvett_xp_targyak": 16,
-      "ido_mp": 362.7
+      "ido_mp": 369.2
     },
     {
-      "ep": 217,
-      "lepesek": 1139,
-      "jutalom": 178.903,
-      "felvett_xp_targyak": 17,
-      "ido_mp": 364.3
+      "ep": 307,
+      "lepesek": 1066,
+      "jutalom": 147.336,
+      "felvett_xp_targyak": 12,
+      "ido_mp": 370.7
     },
     {
-      "ep": 218,
-      "lepesek": 1228,
-      "jutalom": 204.537,
+      "ep": 308,
+      "lepesek": 1184,
+      "jutalom": 157.437,
       "felvett_xp_targyak": 14,
-      "ido_mp": 365.0
+      "ido_mp": 372.4
     },
     {
-      "ep": 219,
-      "lepesek": 1367,
-      "jutalom": 248.116,
-      "felvett_xp_targyak": 20,
-      "ido_mp": 366.8
+      "ep": 309,
+      "lepesek": 1227,
+      "jutalom": 207.63,
+      "felvett_xp_targyak": 19,
+      "ido_mp": 373.0
     },
     {
-      "ep": 220,
-      "lepesek": 1255,
-      "jutalom": 220.824,
-      "felvett_xp_targyak": 18,
-      "ido_mp": 368.3
+      "ep": 310,
+      "lepesek": 898,
+      "jutalom": 130.92,
+      "felvett_xp_targyak": 12,
+      "ido_mp": 374.5
     },
     {
-      "ep": 221,
-      "lepesek": 2505,
-      "jutalom": 501.122,
-      "felvett_xp_targyak": 44,
-      "ido_mp": 370.3
-    },
-    {
-      "ep": 222,
-      "lepesek": 2208,
-      "jutalom": 429.464,
+      "ep": 311,
+      "lepesek": 1985,
+      "jutalom": 386.86,
       "felvett_xp_targyak": 41,
-      "ido_mp": 372.5
+      "ido_mp": 376.5
     },
     {
-      "ep": 223,
-      "lepesek": 1076,
-      "jutalom": 169.189,
-      "felvett_xp_targyak": 14,
-      "ido_mp": 373.9
+      "ep": 312,
+      "lepesek": 1201,
+      "jutalom": 187.287,
+      "felvett_xp_targyak": 16,
+      "ido_mp": 377.1
     },
     {
-      "ep": 224,
-      "lepesek": 1424,
-      "jutalom": 236.416,
-      "felvett_xp_targyak": 21,
-      "ido_mp": 374.6
+      "ep": 313,
+      "lepesek": 1479,
+      "jutalom": 262.476,
+      "felvett_xp_targyak": 25,
+      "ido_mp": 378.9
     },
     {
-      "ep": 225,
-      "lepesek": 3067,
-      "jutalom": 712.788,
-      "felvett_xp_targyak": 67,
-      "ido_mp": 378.2
+      "ep": 314,
+      "lepesek": 943,
+      "jutalom": 116.49,
+      "felvett_xp_targyak": 9,
+      "ido_mp": 379.4
     },
     {
-      "ep": 226,
-      "lepesek": 1440,
-      "jutalom": 237.448,
-      "felvett_xp_targyak": 18,
-      "ido_mp": 378.8
+      "ep": 315,
+      "lepesek": 1731,
+      "jutalom": 330.84,
+      "felvett_xp_targyak": 31,
+      "ido_mp": 381.3
     },
     {
-      "ep": 227,
-      "lepesek": 1336,
-      "jutalom": 206.398,
+      "ep": 316,
+      "lepesek": 1372,
+      "jutalom": 161.636,
       "felvett_xp_targyak": 17,
-      "ido_mp": 380.3
+      "ido_mp": 382.9
     },
     {
-      "ep": 228,
-      "lepesek": 7200,
-      "jutalom": 1953.048,
-      "felvett_xp_targyak": 186,
-      "ido_mp": 387.6
+      "ep": 317,
+      "lepesek": 1363,
+      "jutalom": 184.096,
+      "felvett_xp_targyak": 17,
+      "ido_mp": 384.6
     },
     {
-      "ep": 229,
-      "lepesek": 5681,
-      "jutalom": 1495.808,
-      "felvett_xp_targyak": 139,
-      "ido_mp": 392.1
+      "ep": 318,
+      "lepesek": 1064,
+      "jutalom": 168.107,
+      "felvett_xp_targyak": 16,
+      "ido_mp": 385.2
     },
     {
-      "ep": 230,
-      "lepesek": 1491,
-      "jutalom": 284.428,
-      "felvett_xp_targyak": 24,
-      "ido_mp": 393.6
+      "ep": 319,
+      "lepesek": 1257,
+      "jutalom": 168.033,
+      "felvett_xp_targyak": 13,
+      "ido_mp": 386.9
     },
     {
-      "ep": 231,
-      "lepesek": 7200,
-      "jutalom": 2055.45,
-      "felvett_xp_targyak": 198,
-      "ido_mp": 400.7
+      "ep": 320,
+      "lepesek": 1058,
+      "jutalom": 154.009,
+      "felvett_xp_targyak": 13,
+      "ido_mp": 387.4
     },
     {
-      "ep": 232,
-      "lepesek": 1706,
-      "jutalom": 338.777,
+      "ep": 321,
+      "lepesek": 1073,
+      "jutalom": 177.326,
+      "felvett_xp_targyak": 15,
+      "ido_mp": 389.0
+    },
+    {
+      "ep": 322,
+      "lepesek": 1227,
+      "jutalom": 193.449,
+      "felvett_xp_targyak": 17,
+      "ido_mp": 389.7
+    },
+    {
+      "ep": 323,
+      "lepesek": 1702,
+      "jutalom": 309.086,
       "felvett_xp_targyak": 30,
+      "ido_mp": 391.6
+    },
+    {
+      "ep": 324,
+      "lepesek": 1684,
+      "jutalom": 264.337,
+      "felvett_xp_targyak": 26,
+      "ido_mp": 393.4
+    },
+    {
+      "ep": 325,
+      "lepesek": 898,
+      "jutalom": 116.982,
+      "felvett_xp_targyak": 8,
+      "ido_mp": 393.9
+    },
+    {
+      "ep": 326,
+      "lepesek": 2375,
+      "jutalom": 475.796,
+      "felvett_xp_targyak": 44,
+      "ido_mp": 397.1
+    },
+    {
+      "ep": 327,
+      "lepesek": 898,
+      "jutalom": 129.785,
+      "felvett_xp_targyak": 9,
+      "ido_mp": 397.6
+    },
+    {
+      "ep": 328,
+      "lepesek": 3506,
+      "jutalom": 635.865,
+      "felvett_xp_targyak": 67,
       "ido_mp": 401.5
     },
     {
-      "ep": 233,
-      "lepesek": 7200,
-      "jutalom": 1860.174,
-      "felvett_xp_targyak": 184,
-      "ido_mp": 408.7
+      "ep": 329,
+      "lepesek": 777,
+      "jutalom": 72.978,
+      "felvett_xp_targyak": 7,
+      "ido_mp": 401.9
     },
     {
-      "ep": 234,
-      "lepesek": 1616,
-      "jutalom": 267.332,
-      "felvett_xp_targyak": 22,
-      "ido_mp": 410.2
-    },
-    {
-      "ep": 235,
-      "lepesek": 2075,
-      "jutalom": 438.637,
-      "felvett_xp_targyak": 41,
-      "ido_mp": 411.9
-    },
-    {
-      "ep": 236,
-      "lepesek": 1717,
-      "jutalom": 333.658,
-      "felvett_xp_targyak": 29,
-      "ido_mp": 413.6
-    },
-    {
-      "ep": 237,
-      "lepesek": 1139,
-      "jutalom": 220.352,
-      "felvett_xp_targyak": 19,
-      "ido_mp": 414.2
-    },
-    {
-      "ep": 238,
-      "lepesek": 1031,
-      "jutalom": 155.612,
+      "ep": 330,
+      "lepesek": 950,
+      "jutalom": 122.947,
       "felvett_xp_targyak": 10,
-      "ido_mp": 415.5
+      "ido_mp": 403.4
     },
     {
-      "ep": 239,
-      "lepesek": 1191,
-      "jutalom": 203.507,
-      "felvett_xp_targyak": 16,
-      "ido_mp": 416.0
+      "ep": 331,
+      "lepesek": 1398,
+      "jutalom": 199.598,
+      "felvett_xp_targyak": 22,
+      "ido_mp": 404.1
     },
     {
-      "ep": 240,
-      "lepesek": 7200,
-      "jutalom": 1751.449,
-      "felvett_xp_targyak": 184,
-      "ido_mp": 423.3
+      "ep": 332,
+      "lepesek": 1017,
+      "jutalom": 155.939,
+      "felvett_xp_targyak": 15,
+      "ido_mp": 405.6
     },
     {
-      "ep": 241,
-      "lepesek": 1305,
-      "jutalom": 222.563,
+      "ep": 333,
+      "lepesek": 1299,
+      "jutalom": 198.406,
       "felvett_xp_targyak": 17,
-      "ido_mp": 423.9
+      "ido_mp": 406.3
     },
     {
-      "ep": 242,
+      "ep": 334,
+      "lepesek": 1127,
+      "jutalom": 150.646,
+      "felvett_xp_targyak": 11,
+      "ido_mp": 407.8
+    },
+    {
+      "ep": 335,
+      "lepesek": 1079,
+      "jutalom": 156.352,
+      "felvett_xp_targyak": 13,
+      "ido_mp": 408.4
+    },
+    {
+      "ep": 336,
       "lepesek": 7200,
-      "jutalom": 1759.934,
-      "felvett_xp_targyak": 177,
-      "ido_mp": 431.1
+      "jutalom": 1334.002,
+      "felvett_xp_targyak": 138,
+      "ido_mp": 416.5
     },
     {
-      "ep": 243,
-      "lepesek": 2918,
-      "jutalom": 613.861,
-      "felvett_xp_targyak": 59,
-      "ido_mp": 433.3
+      "ep": 337,
+      "lepesek": 1126,
+      "jutalom": 144.797,
+      "felvett_xp_targyak": 13,
+      "ido_mp": 417.0
     },
     {
-      "ep": 244,
-      "lepesek": 2087,
-      "jutalom": 485.414,
-      "felvett_xp_targyak": 44,
-      "ido_mp": 435.1
+      "ep": 338,
+      "lepesek": 1168,
+      "jutalom": 149.997,
+      "felvett_xp_targyak": 15,
+      "ido_mp": 418.6
     },
     {
-      "ep": 245,
-      "lepesek": 7200,
-      "jutalom": 1504.834,
-      "felvett_xp_targyak": 145,
-      "ido_mp": 442.3
+      "ep": 339,
+      "lepesek": 1018,
+      "jutalom": 137.102,
+      "felvett_xp_targyak": 12,
+      "ido_mp": 420.1
     },
     {
-      "ep": 246,
-      "lepesek": 1167,
-      "jutalom": 186.501,
-      "felvett_xp_targyak": 17,
-      "ido_mp": 442.8
+      "ep": 340,
+      "lepesek": 2604,
+      "jutalom": 416.522,
+      "felvett_xp_targyak": 45,
+      "ido_mp": 422.6
     },
     {
-      "ep": 247,
-      "lepesek": 2515,
-      "jutalom": 577.812,
-      "felvett_xp_targyak": 51,
-      "ido_mp": 445.7
-    },
-    {
-      "ep": 248,
-      "lepesek": 1424,
-      "jutalom": 239.26,
-      "felvett_xp_targyak": 19,
-      "ido_mp": 446.4
-    },
-    {
-      "ep": 249,
-      "lepesek": 1582,
-      "jutalom": 333.87,
-      "felvett_xp_targyak": 27,
-      "ido_mp": 447.9
-    },
-    {
-      "ep": 250,
-      "lepesek": 4679,
-      "jutalom": 1190.878,
-      "felvett_xp_targyak": 121,
-      "ido_mp": 451.9
-    },
-    {
-      "ep": 251,
-      "lepesek": 3588,
-      "jutalom": 869.406,
-      "felvett_xp_targyak": 78,
-      "ido_mp": 455.6
-    },
-    {
-      "ep": 252,
-      "lepesek": 1316,
-      "jutalom": 233.506,
-      "felvett_xp_targyak": 20,
-      "ido_mp": 457.1
-    },
-    {
-      "ep": 253,
-      "lepesek": 1703,
-      "jutalom": 356.273,
+      "ep": 341,
+      "lepesek": 2111,
+      "jutalom": 312.205,
       "felvett_xp_targyak": 30,
-      "ido_mp": 458.8
+      "ido_mp": 424.7
     },
     {
-      "ep": 254,
-      "lepesek": 2471,
-      "jutalom": 559.667,
-      "felvett_xp_targyak": 52,
+      "ep": 342,
+      "lepesek": 951,
+      "jutalom": 131.683,
+      "felvett_xp_targyak": 12,
+      "ido_mp": 425.1
+    },
+    {
+      "ep": 343,
+      "lepesek": 1200,
+      "jutalom": 170.198,
+      "felvett_xp_targyak": 14,
+      "ido_mp": 426.7
+    },
+    {
+      "ep": 344,
+      "lepesek": 991,
+      "jutalom": 147.976,
+      "felvett_xp_targyak": 10,
+      "ido_mp": 427.2
+    },
+    {
+      "ep": 345,
+      "lepesek": 2030,
+      "jutalom": 264.011,
+      "felvett_xp_targyak": 25,
+      "ido_mp": 429.2
+    },
+    {
+      "ep": 346,
+      "lepesek": 1426,
+      "jutalom": 261.787,
+      "felvett_xp_targyak": 24,
+      "ido_mp": 430.9
+    },
+    {
+      "ep": 347,
+      "lepesek": 3487,
+      "jutalom": 743.923,
+      "felvett_xp_targyak": 79,
+      "ido_mp": 434.7
+    },
+    {
+      "ep": 348,
+      "lepesek": 1108,
+      "jutalom": 160.399,
+      "felvett_xp_targyak": 11,
+      "ido_mp": 435.3
+    },
+    {
+      "ep": 349,
+      "lepesek": 1390,
+      "jutalom": 223.597,
+      "felvett_xp_targyak": 23,
+      "ido_mp": 437.0
+    },
+    {
+      "ep": 350,
+      "lepesek": 1261,
+      "jutalom": 192.578,
+      "felvett_xp_targyak": 17,
+      "ido_mp": 438.7
+    },
+    {
+      "ep": 351,
+      "lepesek": 1400,
+      "jutalom": 233.326,
+      "felvett_xp_targyak": 22,
+      "ido_mp": 439.6
+    },
+    {
+      "ep": 352,
+      "lepesek": 1013,
+      "jutalom": 161.135,
+      "felvett_xp_targyak": 14,
+      "ido_mp": 441.4
+    },
+    {
+      "ep": 353,
+      "lepesek": 1187,
+      "jutalom": 194.624,
+      "felvett_xp_targyak": 16,
+      "ido_mp": 442.0
+    },
+    {
+      "ep": 354,
+      "lepesek": 1774,
+      "jutalom": 270.058,
+      "felvett_xp_targyak": 25,
+      "ido_mp": 444.0
+    },
+    {
+      "ep": 355,
+      "lepesek": 2640,
+      "jutalom": 566.051,
+      "felvett_xp_targyak": 54,
+      "ido_mp": 447.6
+    },
+    {
+      "ep": 356,
+      "lepesek": 1036,
+      "jutalom": 131.736,
+      "felvett_xp_targyak": 12,
+      "ido_mp": 448.2
+    },
+    {
+      "ep": 357,
+      "lepesek": 934,
+      "jutalom": 137.352,
+      "felvett_xp_targyak": 11,
+      "ido_mp": 448.7
+    },
+    {
+      "ep": 358,
+      "lepesek": 1079,
+      "jutalom": 191.172,
+      "felvett_xp_targyak": 16,
+      "ido_mp": 450.3
+    },
+    {
+      "ep": 359,
+      "lepesek": 1314,
+      "jutalom": 210.031,
+      "felvett_xp_targyak": 18,
+      "ido_mp": 452.1
+    },
+    {
+      "ep": 360,
+      "lepesek": 1501,
+      "jutalom": 235.993,
+      "felvett_xp_targyak": 17,
+      "ido_mp": 452.9
+    },
+    {
+      "ep": 361,
+      "lepesek": 1375,
+      "jutalom": 249.788,
+      "felvett_xp_targyak": 21,
+      "ido_mp": 454.7
+    },
+    {
+      "ep": 362,
+      "lepesek": 1314,
+      "jutalom": 183.496,
+      "felvett_xp_targyak": 17,
+      "ido_mp": 456.6
+    },
+    {
+      "ep": 363,
+      "lepesek": 1194,
+      "jutalom": 206.698,
+      "felvett_xp_targyak": 20,
+      "ido_mp": 457.2
+    },
+    {
+      "ep": 364,
+      "lepesek": 1191,
+      "jutalom": 169.822,
+      "felvett_xp_targyak": 13,
+      "ido_mp": 458.6
+    },
+    {
+      "ep": 365,
+      "lepesek": 941,
+      "jutalom": 160.324,
+      "felvett_xp_targyak": 15,
+      "ido_mp": 459.0
+    },
+    {
+      "ep": 366,
+      "lepesek": 1244,
+      "jutalom": 181.204,
+      "felvett_xp_targyak": 14,
+      "ido_mp": 460.4
+    },
+    {
+      "ep": 367,
+      "lepesek": 1054,
+      "jutalom": 173.466,
+      "felvett_xp_targyak": 16,
       "ido_mp": 460.9
     },
     {
-      "ep": 255,
-      "lepesek": 1251,
-      "jutalom": 225.772,
+      "ep": 368,
+      "lepesek": 1040,
+      "jutalom": 129.889,
+      "felvett_xp_targyak": 12,
+      "ido_mp": 462.2
+    },
+    {
+      "ep": 369,
+      "lepesek": 890,
+      "jutalom": 112.052,
+      "felvett_xp_targyak": 8,
+      "ido_mp": 462.6
+    },
+    {
+      "ep": 370,
+      "lepesek": 1205,
+      "jutalom": 190.569,
       "felvett_xp_targyak": 19,
-      "ido_mp": 461.5
+      "ido_mp": 464.0
+    },
+    {
+      "ep": 371,
+      "lepesek": 1112,
+      "jutalom": 137.371,
+      "felvett_xp_targyak": 12,
+      "ido_mp": 465.3
+    },
+    {
+      "ep": 372,
+      "lepesek": 1196,
+      "jutalom": 155.904,
+      "felvett_xp_targyak": 11,
+      "ido_mp": 465.9
+    },
+    {
+      "ep": 373,
+      "lepesek": 1406,
+      "jutalom": 276.514,
+      "felvett_xp_targyak": 25,
+      "ido_mp": 467.3
+    },
+    {
+      "ep": 374,
+      "lepesek": 987,
+      "jutalom": 144.649,
+      "felvett_xp_targyak": 13,
+      "ido_mp": 467.8
+    },
+    {
+      "ep": 375,
+      "lepesek": 1195,
+      "jutalom": 177.232,
+      "felvett_xp_targyak": 15,
+      "ido_mp": 469.2
+    },
+    {
+      "ep": 376,
+      "lepesek": 1350,
+      "jutalom": 247.143,
+      "felvett_xp_targyak": 22,
+      "ido_mp": 470.6
+    },
+    {
+      "ep": 377,
+      "lepesek": 1219,
+      "jutalom": 206.732,
+      "felvett_xp_targyak": 20,
+      "ido_mp": 471.1
+    },
+    {
+      "ep": 378,
+      "lepesek": 1695,
+      "jutalom": 251.186,
+      "felvett_xp_targyak": 27,
+      "ido_mp": 472.7
+    },
+    {
+      "ep": 379,
+      "lepesek": 1115,
+      "jutalom": 188.119,
+      "felvett_xp_targyak": 17,
+      "ido_mp": 473.2
     }
   ]
 }
